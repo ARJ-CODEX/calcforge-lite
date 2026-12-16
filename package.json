@@ -1,0 +1,16 @@
+{
+  "author": "A.R.J",
+  "description": "CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J.",
+  "homepage": "https://github.com/ARJ-CODEX/calcforge-lite",
+  "license": "SEE LICENSE IN LICENSE",
+  "name": "calcforge-lite",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ARJ-CODEX/calcforge-lite.git"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "version": "1.0.0"
+}

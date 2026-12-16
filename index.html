@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="description" content="CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J.">
+<title>CalcForge Lite by A.R.J</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<div class="orb a" aria-hidden="true"></div>
+<div class="orb b" aria-hidden="true"></div>
+<main class="app">
+  <header>
+    <button type="button" class="iconbtn" id="btn-menu" aria-label="Open menu">☰</button>
+    <div class="brand"><h1>Calc<span class="gold">Forge</span> Lite</h1><p>Fast everyday calculator by A.R.J</p></div>
+    <button type="button" class="iconbtn" id="btn-copy" aria-label="Copy result">⧉</button>
+  </header>
+  <section class="display" aria-label="Display">
+    <div class="expr" id="expr" aria-hidden="true"></div>
+    <div class="result" id="result" role="status" aria-label="Result">0</div>
+    <div class="preview" id="preview" aria-hidden="true"></div>
+  </section>
+  <nav class="modes" aria-label="Calculator modes"><button type="button" class="modebtn" data-mode="basic">Calculator</button></nav>
+  <section class="pad basic" id="pad" aria-label="Keypad"></section>
+  
+</main>
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Menu">
+  <h2>CalcForge Lite</h2>
+  <div class="sub">FORGE family · by A.R.J · fully offline</div>
+  <button type="button" class="navitem" data-open="sheet-history">History</button>
+  <button type="button" class="navitem" data-open="sheet-themes">Themes (10)</button>
+  <button type="button" class="navitem" data-open="sheet-settings">Settings</button>
+  <button type="button" class="navitem" data-open="sheet-guide">User guide</button>
+  <p class="muted">No accounts, no tracking, no advertisements, no network access.
+  History and settings stay on this device.</p>
+</aside>
+<section class="sheet" id="sheet-history" role="dialog" aria-modal="true" aria-label="History">
+  <div class="grab"></div><h2>History</h2>
+  <div id="histlist"></div>
+  <div class="row"><button type="button" class="btn" id="btn-clear-history">Clear history</button>
+  <button type="button" class="btn primary" data-close>Close</button></div>
+</section>
+<section class="sheet" id="sheet-themes" role="dialog" aria-modal="true" aria-label="Themes">
+  <div class="grab"></div><h2>Themes</h2>
+  <div class="themegrid" id="themegrid"></div>
+  <div class="row"><button type="button" class="btn primary" data-close>Close</button></div>
+</section>
+<section class="sheet" id="sheet-settings" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="grab"></div><h2>Settings</h2>
+  <label class="switch">Panel transparency
+    <input type="range" id="glass-range" min="55" max="100" value="100" aria-label="Panel transparency"></label>
+  <label class="switch"><input type="checkbox" id="anim-toggle" checked> Animations</label>
+  <p class="muted">Reduced-motion system settings are always respected.
+  Numerals and dates always render in English.</p>
+  <div class="row"><button type="button" class="btn primary" data-close>Close</button></div>
+</section>
+<section class="sheet" id="sheet-guide" role="dialog" aria-modal="true" aria-label="User guide">
+  <div class="grab"></div><h2>User guide</h2>
+  <div class="guide" id="guide-body"></div>
+  <div class="row"><button type="button" class="btn primary" data-close>Close</button></div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="guide.js"></script>
+<script src="locale-en.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

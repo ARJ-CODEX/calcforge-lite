@@ -1,0 +1,64 @@
+# CalcForge Lite User Guide
+
+CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-lite
+
+## Getting started
+Tap numbers and operators. The live preview under the display shows the
+result as you type. Tap = to finish; the calculation is saved to History.
+Tap the copy button to copy the result. Backspace deletes the last number,
+operator or function name. C clears everything.
+
+## Menu
+The hamburger menu (top left) opens History, Themes, Settings and this guide.
+Swipe from the left edge to open it. Escape, tapping outside, or the
+Android Back button closes an open panel before leaving the app.
+
+## Themes and transparency
+Ten themes are included: Forge Black Gold, Gaming Neon, Cyber Red,
+Royal Gold, Midnight Blue, Emerald Arena, Sunset Drive, Arctic Glass,
+Candy Pop and Mono Carbon. Panels use real transparency with a blurred,
+animated aurora background and floating glass orbs. In Settings you can
+adjust panel transparency and turn animations off. The app also respects
+the system reduced-motion setting.
+
+## History
+The last 200 calculations are kept on this device only. Tap an entry to
+reuse its result. Clear history from the History panel. Nothing is uploaded:
+the app has no network permission and works fully offline.
+
+## Everyday math
+Addition, subtraction, multiplication, division, percent, sign change and
+parentheses through the keyboard. Implicit multiplication such as `2(3+4)`
+works from a hardware keyboard. Percent works both ways: `50%` means 0.5 and
+`200+10%` means 200 + 0.1; use `200*1.1` to add ten percent.
+
+## Numbers and language
+The interface and numerals are always English, even on devices set to other
+locales. Persian and Arabic digits typed on a hardware keyboard are
+converted to English digits automatically.
+
+## Data safety
+History, theme and settings live only in private on-device storage.
+There are no accounts, no tracking, no advertisements and no network access.
+Uninstalling the app deletes its data.
+
+## Troubleshooting
+- "Cannot divide by zero": check the divisor in the expression.
+- "Missing closing parenthesis": every ( needs a matching ).
+- "Result is too large": the value exceeds what a calculator display can hold.
+- In landscape or split screen the layout compacts so every key stays
+  reachable; long expressions scroll inside the display instead of
+  pushing the keypad off screen.
+
+## Platform notes
+Android only, signed with the A.R.J Android release key. No Web or PWA release.
+
+## Support and Pro
+CalcForge Lite is part of the FORGE family by A.R.J. A paid Pro path and sponsor
+options are planned through the official repository; the free calculator
+remains fully useful and no feature here is locked behind a fake checkout.
+
+## Contributor credit
+A verified bug reporter may opt in to be credited by chosen display name and
+GitHub profile as a development contributor. A.R.J remains the owner.
+No credit is added without verification and explicit consent.
