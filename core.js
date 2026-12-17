@@ -176,11 +176,10 @@
   }
 
 
-  /* Display model (1.0.9, user final clarification — swap lines only):
-     the expression being typed comes DOWN into the BIG main display
-     ("6*6*5262255*66"); the realtime result is shown SMALL on the top
-     line ("= 12,503,117,880"), never big before =. After =, top shows
-     "expression =" and main shows the result big. */
+  /* Display model (1.0.10, user screenshot):
+     expression BIG on the first line ("64*4"); realtime result SMALL
+     on the line BELOW it ("256"), never big before =. After =, small
+     "expression =" above and the result big. */
   function displayState(input, opts) {
     const expr = String(input == null ? "" : input);
     if (!expr) return { entry: "0", preview: "", top: "", main: "0", validExpr: "" };
@@ -206,8 +205,8 @@
     if (valid && (/[+\-*/^%!()]/.test(valid.slice(1)) || /[a-z]\(/.test(valid))) {
       try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
     }
-    /* Realtime result, SMALL on top. A trailing operator still previews
-       the completed part ("5+" -> main "5+", top "= 5"). */
+    /* Realtime result, SMALL below the big expression. A trailing
+       operator still previews the completed part ("5+" -> main "5+"). */
     if (!preview && valid && valid !== expr) {
       try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
     }

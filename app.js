@@ -65,10 +65,10 @@
   function render(pop) {
     if (justEval) return; // after =: top "expression =", main result (set by equals)
     const ds = C.displayState(expr, { angle: state.angle });
-    /* 1.0.9: expression comes DOWN into BIG main; realtime result
-       SMALL on top line, never big before =. */
-    setText(exprEl, "expr", (ds.top || " ").replace(/\*/g, "×").replace(/\//g, "÷"));
-    setText(previewEl, "preview", "");
+    /* 1.0.10: expression BIG on first line; realtime result SMALL
+       on the line BELOW it, never big before =. */
+    setText(exprEl, "expr", " ");
+    setText(previewEl, "preview", (ds.top || "").replace(/^= /, ""));
     if (resultEl.classList.contains("error")) resultEl.classList.remove("error");
     setText(resultEl, "result", ds.main.replace(/\*/g, "×").replace(/\//g, "÷"));
     if (pop && state.anim) {

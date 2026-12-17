@@ -140,3 +140,5 @@
   comes DOWN into BIG main while typing; realtime result SMALL on top,
   never big before =. After = result big, expression= top. Do not flip
   this again: 1.0.8 (result big) was explicitly rejected by the user.
+
+- Display 1.0.10 (2026-12-17): expression BIG first line, realtime result SMALL below it (64×4 / 256); after = result big, expression= small above. Do not flip again.

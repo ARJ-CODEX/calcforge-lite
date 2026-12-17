@@ -150,7 +150,7 @@ test("heavy-test regressions: shell, a11y, motion, docs identity", () => {
   assert.equal(read("GUIDE.md").includes("Android Back button closes"), true);
   assert.ok(read("guide.js").includes("Android Back button closes"));
 });
-test("display model 1.0.9: expression big main, realtime result small top", () => {
+test("display model 1.0.10: expression big main, realtime result small below", () => {
   assert.deepEqual(C.displayState("5*5"), { entry: "5", preview: "= 25", top: "= 25", main: "5*5", validExpr: "5*5" });
   const d = C.displayState("9*95*965*6*6*");
   assert.equal(d.entry, "6"); assert.equal(d.preview, "= 29,702,700"); assert.equal(d.main, "9*95*965*6*6*"); assert.equal(d.top, "= 29,702,700");

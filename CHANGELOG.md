@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.10 — 2026-12-17
+
+- Display order per user screenshot: expression big on the first line, realtime result small on the line below it. After =, result big with expression above.
+
 Official downloads: https://github.com/ARJ-CODEX/calcforge-lite/releases
 
 ## 1.0.9

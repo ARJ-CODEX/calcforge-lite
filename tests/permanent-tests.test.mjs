@@ -224,8 +224,8 @@ test("key sound + vibration toggles: present, persisted, lazy audio", () => {
 
 test("display law + audible click (1.0.4 regression)", () => {
   const app = read("app.js");
-  assert.match(app, /ds\.main/, "big main display shows expression before = (1.0.9)");
-  assert.match(app, /ds\.top/, "small top line shows realtime result (1.0.9)");
+  assert.match(app, /ds\.main/, "big main display shows expression before = (1.0.10)");
+  assert.match(app, /ds\.top/, "small line below shows realtime result (1.0.10)");
   assert.match(app, /displayState/);
   const peak = app.match(/exponentialRampToValueAtTime\(([0-9.]+), t \+ 0\.006\)/);
   assert.ok(peak && Number(peak[1]) >= 0.18 && Number(peak[1]) <= 0.35,
