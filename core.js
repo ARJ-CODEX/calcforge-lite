@@ -176,10 +176,9 @@
   }
 
 
-  /* Display model (1.0.7, user-directed, supersedes 1.0.6): the BIG main
-     display shows the full expression being typed first
-     ("6*6*5262255*66" stays big); the small gray top line shows the live
-     result preview ("= 12,503,117,880"), never the big number.
+  /* Display model (1.0.8, user-directed): the small gray top line shows
+     the expression being typed ("6*6*5262255*66"); the BIG main display
+     shows the realtime result ("12,503,117,880") before = is pressed.
      After =, top shows "expression =" and main shows the result. */
   function displayState(input, opts) {
     const expr = String(input == null ? "" : input);
@@ -206,13 +205,15 @@
     if (valid && (/[+\-*/^%!()]/.test(valid.slice(1)) || /[a-z]\(/.test(valid))) {
       try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
     }
-    /* Small top line: live result preview. A trailing operator still
-       previews the completed part ("5+" -> top "= 5", main "5+"). */
-    let top = preview;
-    if (!top && valid && valid !== expr) {
-      try { top = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { top = ""; }
+    /* Realtime result, BIG in main. A trailing operator still shows the
+       completed part ("5+" -> top "5+", main "5"). With no computable
+       preview yet, main shows the current entry. */
+    if (!preview && valid && valid !== expr) {
+      try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
     }
-    return { entry, preview, top, main: expr, validExpr: valid };
+    const main = preview ? preview.slice(2) : entry;
+    const top = preview || /[+\-*/^%!()]/.test(expr.slice(1)) ? expr : "";
+    return { entry, preview, top, main, validExpr: valid };
   }
 
   function formatNumber(n, precision) {

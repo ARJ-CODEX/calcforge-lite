@@ -129,3 +129,9 @@
   block the global keydown handler, not just sheets/drawer. MR/M+ must
   use the same validExpr model as equals. A claimed P0 literal newline
   in core was a dump artifact: verify with node --check before fixing.
+
+- 1.0.8 display correction (user explicit, supersedes 1.0.7): realtime
+  result must come down in the BIG main display before =; expression is
+  the small gray top line. After =, top "expression =", result big.
+  Regression-tested with the screenshot case in
+  tests/display-108.test.mjs + browser smoke, synced Pro<->Lite.

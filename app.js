@@ -65,9 +65,9 @@
   function render(pop) {
     if (justEval) return; // after =: top "expression =", main result (set by equals)
     const ds = C.displayState(expr, { angle: state.angle });
-    /* 1.0.7: BIG main = full expression being typed; small top line =
-       live result preview ("= ..."). Never the other way round. */
-    setText(exprEl, "expr", ds.top || " ");
+    /* 1.0.8: small top line = expression being typed; BIG main =
+       realtime result before =. */
+    setText(exprEl, "expr", (ds.top || " ").replace(/\*/g, "×").replace(/\//g, "÷"));
     setText(previewEl, "preview", "");
     if (resultEl.classList.contains("error")) resultEl.classList.remove("error");
     setText(resultEl, "result", ds.main.replace(/\*/g, "×").replace(/\//g, "÷"));
@@ -178,7 +178,7 @@
     if (resultEl.classList.contains("error")) { toast("Nothing to copy yet"); return; }
     const ds = C.displayState(expr, { angle: state.angle });
     const text = (justEval ? resultEl.textContent
-      : ds.top ? ds.top.slice(2) : expr || "0").replace(/,/g, "");
+      : ds.preview ? ds.preview.slice(2) : expr || "0").replace(/,/g, "");
     const fallback = () => {
       try {
         const ta = document.createElement("textarea");

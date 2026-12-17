@@ -53,7 +53,7 @@ test("vibration permission declared, no network permission", () => {
   const man = read("android/AndroidManifest.xml");
   assert.match(man, /android\.permission\.VIBRATE/);
   assert.doesNotMatch(man, /android\.permission\.INTERNET/);
-  assert.match(man, /versionCode="10007" android:versionName="1\.0\.7"/);
+  assert.match(man, /versionCode="10008" android:versionName="1\.0\.8"/);
 });
 test("glass scales alpha, never fades digits", () => {
   const css = read("style.css"), app = read("app.js");
@@ -98,8 +98,8 @@ test("Android shell: renderer-gone handled, safe browsing set once false", () =>
   const calls = [...java.matchAll(/setSafeBrowsingEnabled\((\w+)\)/g)].map(m => m[1]);
   assert.deepEqual(calls, ["false"], "exactly one safe-browsing call, false (behavioral order check)");
 });
-test("version 1.0.7 everywhere", () => {
-  assert.equal(JSON.parse(read("package.json")).version, "1.0.7");
-  assert.match(read("GUIDE.md"), /1\.0\.7/);
+test("version 1.0.8 everywhere", () => {
+  assert.equal(JSON.parse(read("package.json")).version, "1.0.8");
+  assert.match(read("GUIDE.md"), /1\.0\.8/);
   assert.match(read("CHANGELOG.md"), /## 1\.0\.5/);
 });
