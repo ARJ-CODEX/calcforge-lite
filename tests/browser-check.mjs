@@ -62,6 +62,80 @@ try {
   for (const k of ["×","2","="]) await tap(k);
   assert.equal(await page.textContent("#result"), "59,405,400", "chaining after =");
   await tap("C"); assert.equal(await page.textContent("#result"), "0");
+  // Qwen 1.0.7 regressions (behavioral, real Chromium).
+  for (const k of ["C", "5", "×", "−", "×"]) await tap(k);
+  assert.equal(await page.textContent("#result"), "5×", "5x-x must be 5x, never 5xx");
+  assert.equal(await page.textContent("#expr"), "= 5");
+  for (const k of ["3", "="]) await tap(k);
+  assert.equal(await page.textContent("#result"), "15");
+  // Pointer tap blurs the key: Enter is equals, not a re-press (Lite bug).
+  await tap("C");
+  await page.evaluate(() => {
+    const b = [...document.querySelectorAll(".key")].find(x => x.textContent === "7");
+    b.focus();
+    b.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    window.__keyBlurred = document.activeElement !== b;
+  });
+  assert.equal(await page.evaluate(() => window.__keyBlurred), true, "pointer tap blurs key");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.textContent("#result"), "7", "Enter after tap is equals, not 77");
+  // Back dialog blocks keyboard behind it; Tab trapped; Escape closes.
+  for (const k of ["C", "5", "+", "5"]) await tap(k);
+  await page.evaluate(() => window.__arjBack());
+  await page.waitForSelector(".arj-back-dialog");
+  await page.keyboard.press("9");
+  await page.keyboard.press("Backspace");
+  assert.equal(await page.textContent("#result"), "5+5", "typing must not reach keypad behind dialog");
+  await page.keyboard.press("Tab");
+  assert.ok(await page.evaluate(() =>
+    document.querySelector(".arj-back-dialog").contains(document.activeElement)),
+    "Tab trapped in dialog");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => !!document.querySelector(".arj-back-dialog")), false);
+  assert.equal(await page.textContent("#result"), "5+5");
+  if (pro) {
+    await page.click('[data-mode="sci"]');
+    // MR: no concatenation; operand after operator; fresh after =.
+    for (const k of ["MC", "C", "3", "M+", "C", "5", "MR"]) await tap(k);
+    assert.equal(await page.textContent("#result"), "5×(3)", "MR after value multiplies");
+    assert.equal(await page.textContent("#expr"), "= 15");
+    for (const k of ["C", "5", "+", "MR"]) await tap(k);
+    assert.equal(await page.textContent("#result"), "5+3");
+    await tap("="); await tap("MR");
+    assert.equal(await page.textContent("#result"), "3", "MR after = starts fresh");
+    // M+ with trailing operator adds the completed part.
+    for (const k of ["MC", "C", "5", "+", "M+"]) await tap(k);
+    assert.ok((await page.textContent("#toast")).includes("Memory: 5"), "M+ trailing operator");
+    // Angle toggle after = drops stale expression/result state.
+    for (const k of ["C", "sin", "9", "0", ")", "="]) await tap(k);
+    assert.equal(await page.textContent("#expr"), "sin(90) =");
+    await tap("DEG");
+    assert.equal((await page.textContent("#expr")).trim(), "", "angle toggle clears stale top line");
+    assert.equal(await page.textContent("#result"), "1");
+    await tap("RAD");
+    // Converter empty is not zero; graph invalid/long notes honest.
+    await page.click('[data-mode="convert"]');
+    await page.fill("#conv-value", "");
+    assert.equal(await page.textContent("#conv-out"), "—", "empty converter is not 0");
+    await page.click('[data-mode="graph"]');
+    await page.fill("#graph-expr", "(((");
+    await page.click("#graph-draw");
+    assert.ok((await page.textContent("#graph-note")).includes("Could not plot"));
+    assert.ok((await page.evaluate(() =>
+      document.querySelector("#graph").getAttribute("aria-label"))).includes("could not"));
+    await page.evaluate(() => { document.querySelector("#graph-expr").value = "x".repeat(600); });
+    await page.click("#graph-draw");
+    assert.ok((await page.textContent("#graph-note")).includes("too long"), "graph length guard");
+    await page.click('[data-mode="sci"]');
+  }
+  // Copy fallback when clipboard API is unavailable.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    document.execCommand = cmd => { window.__copyCmd = cmd; return true; };
+  });
+  await page.click("#btn-copy");
+  assert.equal(await page.evaluate(() => window.__copyCmd), "copy", "copy fallback used");
+  assert.ok((await page.textContent("#toast")).includes("Result copied"));
   // drawer + themes
   await page.click("#btn-menu");
   await page.waitForTimeout(420);

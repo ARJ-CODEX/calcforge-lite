@@ -23,9 +23,9 @@
       .replace(/π/g, "pi").replace(/√/g, "sqrt");
   }
 
-  function tokenize(input) {
+  function tokenize(input, limit) {
     const s = normalizeDigits(input);
-    if (s.length > MAX_EXPR) throw new Error("Expression is too long");
+    if (s.length > (limit || MAX_EXPR)) throw new Error("Expression is too long");
     const tokens = [];
     let i = 0;
     while (i < s.length) {
@@ -69,9 +69,9 @@
     let r = 1; for (let k = 2; k <= n; k++) r *= k; return r;
   }
 
-  function evaluate(input, opts) {
+  function evaluate(input, opts, limit) {
     const deg = !opts || opts.angle !== "rad";
-    const tokens = tokenize(input);
+    const tokens = tokenize(input, limit);
     if (!tokens.length) throw new Error("Enter an expression");
     let pos = 0, depth = 0;
     const peek = () => tokens[pos];
@@ -186,11 +186,19 @@
     if (!expr) return { entry: "0", preview: "", top: "", main: "0", validExpr: "" };
     let valid = expr;
     for (;;) {
-      const stripped = valid.replace(/(?:sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round)\(?$/, "")
-        .replace(/[+\-*/^(,]+$/, "");
+      let stripped = valid.replace(/(?:sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round)\(?$/, "")
+        .replace(/[+\-*/^(,.]+$/, "");
+      /* Drop trailing unmatched ")" ("5+3)" previews as 8). */
+      while (stripped.endsWith(")") &&
+             (stripped.split(")").length > stripped.split("(").length))
+        stripped = stripped.slice(0, -1).replace(/[+\-*/^(,.]+$/, "");
       if (stripped === valid) break;
       valid = stripped;
     }
+    /* Auto-close unclosed "(" so "(5+3" and "sin(90" preview (and =) work. */
+    const openParens = (valid.match(/\(/g) || []).length -
+      (valid.match(/\)/g) || []).length;
+    if (valid && openParens > 0) valid += ")".repeat(openParens);
     const nums = expr.match(/\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+|pi|tau|(?<![a-z])e(?![a-z])/g);
     let entry = nums && nums.length ? nums[nums.length - 1] : "0";
     if (/^-\d/.test(expr) && nums && nums.length === 1) entry = "-" + entry;
@@ -296,7 +304,7 @@
         // Replace x/X only when not part of a longer name, so 2x and 3x+1
         // plot correctly while exp(x) keeps its function name intact.
         const substituted = "(" + source.replace(/(?<![A-Za-z])[xX](?![A-Za-z])/g, "(" + x + ")") + ")";
-        y = evaluate(substituted, opts);
+        y = evaluate(substituted, opts, 8192);
         if (!Number.isFinite(y) || Math.abs(y) > 1e7) y = null;
       } catch (e) { y = null; }
       pts.push({ x, y });

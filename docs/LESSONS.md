@@ -121,3 +121,11 @@
   Misreading which line the user meant shipped the inverse in 1.0.6;
   regression-tested with the annotated screenshot case in
   tests/display-107.test.mjs + browser smoke, synced Pro<->Lite.
+
+- 1.0.7 Qwen4-Max review (7/10): sibling divergence again (Lite lacked
+  Pro's key-blur, converter-empty and graph-note fixes) — sync shared
+  blocks both ways every release. A shadowed CFG in the Back-law IIFE
+  made Pro return to Basic instead of Scientific. Modal dialogs must
+  block the global keydown handler, not just sheets/drawer. MR/M+ must
+  use the same validExpr model as equals. A claimed P0 literal newline
+  in core was a dump artifact: verify with node --check before fixing.

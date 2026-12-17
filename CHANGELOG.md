@@ -12,6 +12,19 @@ Official downloads: https://github.com/ARJ-CODEX/calcforge-lite/releases
   the big display shows the result. Copy still copies the live/final
   result, not the expression.
 
+- Qwen4-Max supplementary review (7/10) fixes, each verified first:
+  operator hygiene ("5x-x" can no longer become "5xx"), MR never
+  concatenates onto a number, Back dialog blocks keyboard input and
+  traps Tab, pointer taps blur keys so Enter is equals (Lite), Back
+  from a Pro panel returns to Scientific (mode shadow bug), empty
+  converter is not zero, graph note/aria report unplottable or
+  over-long expressions, x-heavy graph expressions plot, live preview
+  covers unclosed parentheses/functions, M+ accepts a trailing
+  operator, angle toggle drops stale after-= state, and copy falls
+  back when the clipboard API is unavailable. The reported P0
+  literal-newline string in core was a review-dump artifact (syntax
+  verified); whitespace handling is now identical in both cores.
+
 ## 1.0.6
 
 - Display change (user-directed): the big main display now shows the live

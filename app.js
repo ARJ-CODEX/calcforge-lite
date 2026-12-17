@@ -127,8 +127,14 @@
     // negative operand and stays. Leading operators (except -) are ignored.
     if (/^[+\-*/^]$/.test(token)) {
       if (!expr && token !== "-") { render(false); return; }
-      if (/[+\-*/^]$/.test(expr) && !(token === "-" && /[*\/^]$/.test(expr)))
-        expr = expr.slice(0, -1);
+      if (token === "-" && /[*\/^]-$/.test(expr)) { render(false); return; }
+      if (!(token === "-" && /[*\/^]$/.test(expr))) {
+        /* Strip ALL trailing operators: "5*-" then "x" must become "5*",
+           never "5**" (Qwen review). A lone leading "-" is kept only
+           when the new token is itself "-". */
+        expr = expr.replace(/[+\-*/^]+$/, "");
+        if (!expr && token !== "-") { render(false); return; }
+      }
     }
     if (expr.length + token.length > C.MAX_EXPR) { toast("Expression is too long"); return; }
     expr += token;
@@ -169,13 +175,24 @@
     }
   }
   function copyResult() {
-    if (!expr || resultEl.classList.contains("error")) { toast("Nothing to copy"); return; }
+    if (resultEl.classList.contains("error")) { toast("Nothing to copy yet"); return; }
     const ds = C.displayState(expr, { angle: state.angle });
     const text = (justEval ? resultEl.textContent
       : ds.top ? ds.top.slice(2) : expr || "0").replace(/,/g, "");
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.setAttribute("readonly", "");
+        ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand && document.execCommand("copy");
+        ta.remove();
+        toast(ok ? "Result copied" : "Copy failed");
+      } catch (e) { toast("Copy failed"); }
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => toast("Result copied"), () => toast("Copy failed"));
-    } else toast("Copy is not available here");
+      navigator.clipboard.writeText(text).then(() => toast("Result copied"), fallback);
+    } else fallback();
   }
 
   const BASIC = [
@@ -202,13 +219,24 @@
       expr = n; justEval = false; render(false); }],
     ["MC", "fn", () => { state.memory = 0; save(); toast("Memory cleared"); }],
     ["MR", "fn", () => { if (!Number.isFinite(state.memory)) { toast("Memory is empty"); return; }
-      input(C.plainNumber(state.memory)); }],
+      const v = C.plainNumber(state.memory);
+      /* Never concatenate onto a number ("5" MR 3 is not 53): after a
+         value, recall multiplies; after an operator it is the operand;
+         after = it starts fresh. */
+      if (justEval || !expr || /[+\-*/^(]$/.test(expr)) {
+        if (justEval) { expr = ""; justEval = false; }
+        input(v.startsWith("-") && expr ? "(" + v + ")" : v);
+      } else input("*(" + v + ")");
+    }],
     ["M+", "fn", () => memAdd(1)], ["M−", "fn", () => memAdd(-1)],
     ["|x|", "fn", () => input("abs(")]
   ];
   function memAdd(sign) {
     try {
-      const v = expr ? C.evaluate(expr, { angle: state.angle }) : 0;
+      const validExpr = expr
+        ? C.displayState(expr, { angle: state.angle }).validExpr : "";
+      if (expr && !validExpr) { toast("Nothing to add yet"); return; }
+      const v = validExpr ? C.evaluate(validExpr, { angle: state.angle }) : 0;
       const next = state.memory + sign * v;
       if (!Number.isFinite(next)) { toast("Memory is too large"); return; }
       state.memory = next; save(); toast("Memory: " + C.formatNumber(state.memory));
@@ -222,6 +250,9 @@
       degBtn.setAttribute("aria-label", "Angle unit, currently " +
         (state.angle === "deg" ? "degrees" : "radians"));
     }
+    /* After =, the shown result was computed in the old angle unit:
+       drop the stale "expression =" state and re-render honestly. */
+    if (justEval) justEval = false;
     render(false); toast(state.angle === "deg" ? "Degrees" : "Radians");
   }
 
@@ -250,7 +281,12 @@
         "M−": "Memory subtract", "|x|": "Absolute value",
         "DEG": "Angle mode: " + (state.angle === "deg" ? "degrees" : "radians") };
       b.setAttribute("aria-label", LABELS[label] || label);
-      b.addEventListener("click", fn);
+      b.addEventListener("click", e => {
+        fn();
+        // Pointer taps must not leave focus on the key: a later hardware
+        // Enter would re-press it instead of acting as equals.
+        if (e.detail > 0) b.blur();
+      });
       pad.appendChild(b);
     }
     document.querySelectorAll(".modebtn").forEach(el => {
@@ -368,7 +404,8 @@
       runConvert();
     };
     const runConvert = () => {
-      const v = Number(C.normalizeDigits($("#conv-value").value));
+      const raw = C.normalizeDigits($("#conv-value").value).trim();
+      const v = raw === "" ? NaN : Number(raw);
       const out = $("#conv-out");
       if (!Number.isFinite(v)) { out.textContent = "—"; return; }
       try {
@@ -406,6 +443,12 @@
   function drawGraph() {
     const canvas = $("#graph"); if (!canvas) return;
     const exprText = $("#graph-expr").value.trim() || "sin(x)";
+    if (exprText.length > C.MAX_EXPR) {
+      $("#graph-note").textContent =
+        "Expression is too long (max " + C.MAX_EXPR + " characters).";
+      canvas.setAttribute("aria-label", "Graph expression is too long");
+      return;
+    }
     const range = Math.max(1, Math.min(100, Number($("#graph-range").value) || 10));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = canvas.clientWidth, h = 300;
@@ -431,7 +474,13 @@
       if (!pen) { ctx.moveTo(px, py); pen = true; } else ctx.lineTo(px, py);
     });
     ctx.stroke();
-    $("#graph-note").textContent = "y = " + exprText + "   ·   x from " + (-range) + " to " + range;
+const plotted = pts.some(p => p.y !== null);
+    $("#graph-note").textContent = plotted
+      ? "y = " + exprText + "   ·   x from " + (-range) + " to " + range
+      : "Could not plot y = " + exprText + ". Check the expression, for example sin(x) or 2x + 1.";
+    canvas.setAttribute("aria-label", plotted
+      ? "Graph of y equals " + exprText + ", x from " + (-range) + " to " + range
+      : "Graph could not be plotted for y equals " + exprText);
   }
 
   function wire() {
@@ -474,7 +523,7 @@
     document.addEventListener("keydown", e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "Escape") { closeSheets(); closeDrawer(); return; }
-      if (document.querySelector(".sheet.on, #drawer.on")) return;
+      if (document.querySelector(".sheet.on, #drawer.on, .arj-back-dialog")) return;
       const tag = document.activeElement && document.activeElement.tagName;
       if (/INPUT|SELECT|TEXTAREA/.test(tag || "")) return;
       if (/^[0-9.+\-*/()^%!]$/.test(e.key)) { e.preventDefault(); input(e.key); }
@@ -511,8 +560,8 @@
      before any WebView history step and only falls back to history when
      this returns "back". Exit goes through the native bridge so the
      activity finishes cleanly (no orphaned workers). */
-  (function () {
-    var CFG = { app: "CalcForge Lite", exclude: "#sheet-settings",
+  (function (appPro) {
+    var CFG = { pro: appPro, app: "CalcForge Lite", exclude: "#sheet-settings",
       layerSel: ".sheet, .panel",
       layerOpen: function () { return !!document.querySelector(".sheet.on, #drawer.on") ||
         (mode !== "basic" && mode !== "sci"); },
@@ -577,6 +626,18 @@
       stay.addEventListener("click", closeDialog);
       act.addEventListener("click", function () { closeDialog(); onAct(); });
       wrap.addEventListener("click", function (e) { if (e.target === wrap) closeDialog(); });
+      /* Keyboard must not reach the keypad behind the modal dialog:
+         only Tab (trapped between Stay/act), Enter/Space on its own
+         buttons and Escape (handled by the Back-law capture) act. */
+      wrap.addEventListener("keydown", function (e) {
+        e.stopPropagation();
+        if (e.key === "Tab") {
+          e.preventDefault();
+          (document.activeElement === stay ? act : stay).focus();
+        } else if (e.key !== "Enter" && e.key !== " " && e.key !== "Escape") {
+          e.preventDefault();
+        }
+      });
       row.append(stay, act); card.append(h, p, row); wrap.append(card);
       document.body.append(wrap); dialog = wrap;
       stay.focus();
@@ -637,5 +698,5 @@
         e.preventDefault(); e.stopPropagation(); discardPrompt();
       }
     }, true);
-  })();
+  })(CFG.pro);
 })();

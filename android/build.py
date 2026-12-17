@@ -155,6 +155,10 @@ def main():
         "fades digits, minus after = chains, repeat = guard, memory guards, "
         "closed panels inert, percent/tan/chain-precision fixes, edge swipe "
         "clear of the Android Back gesture, renderer-death recovery.\n"
+        "- Qwen4-Max review fixes: operator hygiene, MR/M+ memory behavior, "
+        "Back dialog keyboard block, Enter-after-tap, converter/graph "
+        "honesty, preview for unclosed parentheses, angle-toggle and "
+        "copy fallback.\n"
         "- Signed with the A.R.J Android release key. Android only.\n")
     sums = out_dir / "SHA256SUMS"
     sums.write_text("".join(
