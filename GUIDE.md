@@ -1,14 +1,15 @@
 # CalcForge Lite User Guide
 
-**Current version:** 1.0.6 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.6`)
+**Current version:** 1.0.7 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.7`)
 
 CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-lite
 
 ## Getting started
-Tap numbers and operators. The small gray line on top shows the expression;
-the big display below shows the live result as you type, before you press =.
+Tap numbers and operators. The big display shows the full expression
+you are typing; the small gray line on top shows the live result preview
+(for example = 25) before you press =.
 Tap = to finish: the top line shows the expression with =, the big display
-keeps the result, and the calculation is saved to History.
+shows the result, and the calculation is saved to History.
 Tap the copy button to copy the result. Backspace deletes the last number,
 operator or function name. C clears everything.
 

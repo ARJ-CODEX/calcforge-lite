@@ -63,14 +63,14 @@
     if (shown[key] !== value) { shown[key] = value; el.textContent = value; }
   }
   function render(pop) {
-    const pretty = expr.replace(/\*/g, "×").replace(/\//g, "÷");
-    setText(exprEl, "expr", expr ? pretty : " ");
+    if (justEval) return; // after =: top "expression =", main result (set by equals)
     const ds = C.displayState(expr, { angle: state.angle });
-    setText(previewEl, "preview", ""); // live result is in the big main display (1.0.6)
-    if (!justEval) {
-      if (resultEl.classList.contains("error")) resultEl.classList.remove("error");
-      setText(resultEl, "result", ds.main);
-    }
+    /* 1.0.7: BIG main = full expression being typed; small top line =
+       live result preview ("= ..."). Never the other way round. */
+    setText(exprEl, "expr", ds.top || " ");
+    setText(previewEl, "preview", "");
+    if (resultEl.classList.contains("error")) resultEl.classList.remove("error");
+    setText(resultEl, "result", ds.main.replace(/\*/g, "×").replace(/\//g, "÷"));
     if (pop && state.anim) {
       resultEl.classList.remove("pop"); void resultEl.offsetWidth; resultEl.classList.add("pop");
     }
@@ -170,7 +170,9 @@
   }
   function copyResult() {
     if (!expr || resultEl.classList.contains("error")) { toast("Nothing to copy"); return; }
-    const text = resultEl.textContent.replace(/,/g, "");
+    const ds = C.displayState(expr, { angle: state.angle });
+    const text = (justEval ? resultEl.textContent
+      : ds.top ? ds.top.slice(2) : expr || "0").replace(/,/g, "");
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => toast("Result copied"), () => toast("Copy failed"));
     } else toast("Copy is not available here");

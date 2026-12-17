@@ -112,3 +112,12 @@
   replaces the first (minus after x//^ still negative). Screenshot case
   regression-tested in tests/display-106.test.mjs + browser smoke, synced
   Pro<->Lite.
+
+- 1.0.7 display correction (user annotated screenshot, supersedes the
+  1.0.6 display law): the expression being typed must be in the BIG main
+  display first; the live result is shown only in the small gray top
+  line ("= 12,503,117,880"), never big before =. After =, result moves
+  to the big main display and the top line shows "expression =".
+  Misreading which line the user meant shipped the inverse in 1.0.6;
+  regression-tested with the annotated screenshot case in
+  tests/display-107.test.mjs + browser smoke, synced Pro<->Lite.

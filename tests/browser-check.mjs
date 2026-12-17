@@ -31,24 +31,33 @@ try {
   };
   for (const k of ["7", "×", "8", "+", "6", "="]) await tap(k);
   assert.equal(await page.textContent("#result"), "62");
-  // 1.0.6: big main display shows the live result BEFORE =; top = expression
+  // 1.0.7: BIG main = expression being typed; small top = live result preview
   for (const k of ["C", "5", "×", "5"]) await tap(k);
-  assert.equal(await page.textContent("#expr"), "5×5");
-  assert.equal(await page.textContent("#result"), "25", "live result in big main before =");
+  assert.equal(await page.textContent("#expr"), "= 25", "live result small on top before =");
+  assert.equal(await page.textContent("#result"), "5×5", "expression big in main before =");
   await tap("=");
   assert.equal(await page.textContent("#expr"), "5×5 =");
-  assert.equal(await page.textContent("#result"), "25");
+  assert.equal(await page.textContent("#result"), "25", "result big in main after =");
+  // Annotated screenshot case
+  for (const k of ["C","6","×","6","×","5","2","6","2","2","5","5","×","6","6"]) await tap(k);
+  assert.equal(await page.textContent("#result"), "6×6×5262255×66");
+  assert.equal(await page.textContent("#expr"), "= 12,503,117,880");
+  await tap("=");
+  assert.equal(await page.textContent("#expr"), "6×6×5262255×66 =");
+  assert.equal(await page.textContent("#result"), "12,503,117,880");
   // Screenshot case: double x tap must not break the live result
   for (const k of ["C","5","×","5","×","5","×","5","×","×","6","4","3","6","4","2","+","2","3"]) await tap(k);
-  assert.equal(await page.textContent("#expr"), "5×5×5×5×643642+23");
-  assert.equal(await page.textContent("#result"), "402,276,273", "screenshot live result before =");
+  assert.equal(await page.textContent("#result"), "5×5×5×5×643642+23");
+  assert.equal(await page.textContent("#expr"), "= 402,276,273", "screenshot live result small top before =");
   await tap("=");
   assert.equal(await page.textContent("#result"), "402,276,273");
-  // Trailing operator: main keeps live result, expression not duplicated
+  // Trailing operator: expression big, live result small top
   for (const k of ["C","9","×","9","5","×","9","6","5","×","6","×","6","×"]) await tap(k);
-  assert.equal(await page.textContent("#expr"), "9×95×965×6×6×");
-  assert.equal(await page.textContent("#result"), "29,702,700");
-  await tap("⌫"); assert.equal(await page.textContent("#result"), "29,702,700");
+  assert.equal(await page.textContent("#result"), "9×95×965×6×6×");
+  assert.equal(await page.textContent("#expr"), "= 29,702,700");
+  await tap("⌫");
+  assert.equal(await page.textContent("#result"), "9×95×965×6×6");
+  assert.equal(await page.textContent("#expr"), "= 29,702,700");
   await tap("="); assert.equal(await page.textContent("#result"), "29,702,700");
   for (const k of ["×","2","="]) await tap(k);
   assert.equal(await page.textContent("#result"), "59,405,400", "chaining after =");

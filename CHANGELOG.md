@@ -2,6 +2,16 @@
 
 Official downloads: https://github.com/ARJ-CODEX/calcforge-lite/releases
 
+## 1.0.7
+
+- Display correction (user annotated screenshot, supersedes 1.0.6): the
+  BIG main display shows the full expression being typed first; the small
+  gray top line shows the live result preview (for example
+  "6x6x5262255x66" big with "= 12,503,117,880" small on top), never the
+  result big before =. After =, the top line shows "expression =" and
+  the big display shows the result. Copy still copies the live/final
+  result, not the expression.
+
 ## 1.0.6
 
 - Display change (user-directed): the big main display now shows the live

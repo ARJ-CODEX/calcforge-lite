@@ -176,14 +176,14 @@
   }
 
 
-  /* Display model (1.0.6, user-directed): small gray expression on top,
-     big main display shows the LIVE result before = is pressed
-     ("5*5" -> main 25, trailing "9*95*...*6*" -> main 29,702,700).
-     With no complete operation yet, main shows the current entry.
-     After =, top shows "expression =" and main keeps the result. */
+  /* Display model (1.0.7, user-directed, supersedes 1.0.6): the BIG main
+     display shows the full expression being typed first
+     ("6*6*5262255*66" stays big); the small gray top line shows the live
+     result preview ("= 12,503,117,880"), never the big number.
+     After =, top shows "expression =" and main shows the result. */
   function displayState(input, opts) {
     const expr = String(input == null ? "" : input);
-    if (!expr) return { entry: "0", preview: "", main: "0", validExpr: "" };
+    if (!expr) return { entry: "0", preview: "", top: "", main: "0", validExpr: "" };
     let valid = expr;
     for (;;) {
       const stripped = valid.replace(/(?:sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round)\(?$/, "")
@@ -198,7 +198,13 @@
     if (valid && (/[+\-*/^%!()]/.test(valid.slice(1)) || /[a-z]\(/.test(valid))) {
       try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
     }
-    return { entry, preview, main: preview ? preview.slice(2) : entry, validExpr: valid };
+    /* Small top line: live result preview. A trailing operator still
+       previews the completed part ("5+" -> top "= 5", main "5+"). */
+    let top = preview;
+    if (!top && valid && valid !== expr) {
+      try { top = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { top = ""; }
+    }
+    return { entry, preview, top, main: expr, validExpr: valid };
   }
 
   function formatNumber(n, precision) {

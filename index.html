@@ -25,7 +25,7 @@
   </header>
   <section class="display" aria-label="Display">
     <div class="expr" id="expr" aria-hidden="true"></div>
-    <div class="result" id="result" role="status" aria-label="Result">0</div>
+    <div class="result" id="result" role="status" aria-label="Display">0</div>
     <div class="preview" id="preview" aria-hidden="true"></div>
   </section>
   <nav class="modes" aria-label="Calculator modes"><button type="button" class="modebtn" data-mode="basic">Calculator</button></nav>
@@ -59,6 +59,8 @@
   <label class="switch">Panel transparency
     <input type="range" id="glass-range" min="55" max="100" value="100" aria-label="Panel transparency"></label>
   <label class="switch"><input type="checkbox" id="anim-toggle" checked> Animations</label>
+  <label class="switch"><input type="checkbox" id="sound-toggle" checked> Key sound</label>
+  <label class="switch"><input type="checkbox" id="vibrate-toggle" checked> Vibration</label>
   <p class="muted">Reduced-motion system settings are always respected.
   Numerals and dates always render in English.</p>
   <div class="row"><button type="button" class="btn primary" data-close>Close</button></div>
