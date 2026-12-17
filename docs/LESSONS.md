@@ -56,3 +56,59 @@
 - Maskable icon regenerated opaque full-bleed (glossy black) with artwork fitted to the 66/108 safe-circle width; previously transparent corners and/or artwork beyond the safe circle (Canvas excepted, see its note).
 - Permanent regression tests: `tests/permanent-tests.test.mjs` (CSP/no inline styles, maskable opacity/safe circle, back-law presence, staged-APK dex completeness incl. inner classes + round icon + launcher inset, adversarial core inputs). E1 static/unit; Chromium CSP/overflow/back-dialog checks were E2 in the audit; real-phone install/launch/icon/back remains E4-pending and untested.
 - Root Back verified in Chromium: single `__arjBack()` opens Stay/Exit, Back while dialog = Stay (single dialog, no stacking).
+
+## Smoothness lesson (2026-12-17, real-phone report)
+
+- User reported CalcForge Lite 1.0.1 very slow / not smooth, with extra processes.
+- Root cause measured in headless Chromium (390x844, DSF 2, 4x CPU throttle,
+  180 taps one per frame): JS handler cost was trivial (median 0.1 ms) — the
+  cost was rendering. An oversized (inset:-30%) aurora layer with
+  filter:blur(46px) animated forever, two blurred floating orbs, and
+  backdrop-filter on every key/panel (57 elements Pro, 30 Lite) forced a
+  full re-blur of every translucent surface each frame; key box-shadows
+  were the next-largest paint cost. Frame median/p95 before: Pro
+  116.7/266.7 ms, Lite 49.9/100 ms. After removing backdrop blur, infinite
+  animations, key shadows and glow text-shadow (transform/opacity motion
+  only, static aurora, gloss-gradient keys): median 16.7 ms both.
+- Processes: no services/workers/intervals existed; the only timer is a
+  one-shot toast timeout. Android WebView still runs its own sandboxed
+  renderer process (platform behaviour, cannot be removed in a WebView
+  shell); it is now bound to the activity, waived when hidden, timers
+  pause in background, and safe browsing/geolocation/WebSQL/HTTP cache/
+  multiple windows are off. Exit destroys the WebView and bridge.
+- Rule: never ship backdrop-filter over an animated background, infinite
+  full-screen blur animation, or shadows on every key in a WebView app.
+  Headless numbers are relative evidence (software rendering); real-phone
+  smoothness still needs user confirmation on device.
+
+- Display law (1.0.3, real-phone report): the live preview must never
+  replace the main display before = is pressed. Typing 5×5 showed 25 in
+  both places; now the main display keeps the current entry, the preview
+  line alone shows = 25, and only = moves the result to the main display.
+  Regression-tested in the browser smoke for both calculators.
+- Key click at gain 0.05 was too quiet on a real phone; peak 0.22 with a
+  6 ms attack is clearly audible without clipping (single triangle tone).
+
+- 1.0.4: a trailing operator made the entry regex fail and the fallback duplicated the full expression into the main display while the preview vanished. Display is now one tested model (displayState): expression top, current entry main, live result below, trailing operators stripped for preview/equals. Engine libraries were researched and rejected on size/security with measurements; the small no-eval parser stays.
+
+- 1.0.5 MiniMax lessons: exclude:"body" in the shared Back-law block made
+  every input "excluded", so Discard/Keep-editing could never fire and
+  unsaved input was lost silently — a selector that matches everything is
+  a dead guard; test reachability, not presence. A vibration toggle
+  without the VIBRATE permission is dead UI; verify permissions in the
+  built APK manifest, not just the source. Glass opacity on a container
+  fades its text (contrast 15.4 -> 6.0); scale surface alpha instead.
+  Pro/Lite divergence caused most findings: heavy-test blocks and core
+  logic are now synced both ways with identical regression tests.
+  Percent must bind to the whole term, plainNumber must round-trip full
+  precision for chaining, and a grep test for setSafeBrowsingEnabled
+  passed while the value was set twice — assert call count/order.
+
+- 1.0.6 display (user screenshot, supersedes 1.0.3-1.0.5 display law):
+  small gray expression on top, BIG main display shows the live result
+  BEFORE = is pressed; after =, top shows "expression =" and main keeps
+  the result. The screenshot also exposed double-operator input
+  ("5xx643642") silently killing the live result: a second operator now
+  replaces the first (minus after x//^ still negative). Screenshot case
+  regression-tested in tests/display-106.test.mjs + browser smoke, synced
+  Pro<->Lite.

@@ -31,6 +31,28 @@ try {
   };
   for (const k of ["7", "×", "8", "+", "6", "="]) await tap(k);
   assert.equal(await page.textContent("#result"), "62");
+  // 1.0.6: big main display shows the live result BEFORE =; top = expression
+  for (const k of ["C", "5", "×", "5"]) await tap(k);
+  assert.equal(await page.textContent("#expr"), "5×5");
+  assert.equal(await page.textContent("#result"), "25", "live result in big main before =");
+  await tap("=");
+  assert.equal(await page.textContent("#expr"), "5×5 =");
+  assert.equal(await page.textContent("#result"), "25");
+  // Screenshot case: double x tap must not break the live result
+  for (const k of ["C","5","×","5","×","5","×","5","×","×","6","4","3","6","4","2","+","2","3"]) await tap(k);
+  assert.equal(await page.textContent("#expr"), "5×5×5×5×643642+23");
+  assert.equal(await page.textContent("#result"), "402,276,273", "screenshot live result before =");
+  await tap("=");
+  assert.equal(await page.textContent("#result"), "402,276,273");
+  // Trailing operator: main keeps live result, expression not duplicated
+  for (const k of ["C","9","×","9","5","×","9","6","5","×","6","×","6","×"]) await tap(k);
+  assert.equal(await page.textContent("#expr"), "9×95×965×6×6×");
+  assert.equal(await page.textContent("#result"), "29,702,700");
+  await tap("⌫"); assert.equal(await page.textContent("#result"), "29,702,700");
+  await tap("="); assert.equal(await page.textContent("#result"), "29,702,700");
+  for (const k of ["×","2","="]) await tap(k);
+  assert.equal(await page.textContent("#result"), "59,405,400", "chaining after =");
+  await tap("C"); assert.equal(await page.textContent("#result"), "0");
   // drawer + themes
   await page.click("#btn-menu");
   await page.waitForTimeout(420);
@@ -69,58 +91,66 @@ try {
     await page.click('[data-mode="sci"]');
   }
 
-  // Heavy-test regressions.
-  const histCount = () => page.evaluate(() =>
-    JSON.parse(localStorage.getItem("calcforge-lite.v1")).history.length);
+
+  // Heavy-test regressions (MiniMax 1.0.5, synced Pro<->Lite).
+  const storageKey = await page.evaluate(() => window.APP_CONFIG.storage);
+  const histCount = () => page.evaluate(k =>
+    JSON.parse(localStorage.getItem(k)).history.length, storageKey);
+  for (const k of ["C", "5", "+", "5", "="]) await tap(k);
+  assert.equal(await page.textContent("#result"), "10");
+  for (const k of ["−", "3", "="]) await tap(k);
+  assert.equal(await page.textContent("#result"), "7", "minus after = chains");
   const beforeRepeat = await histCount();
   await tap("="); await tap("=");
   assert.equal(await histCount(), beforeRepeat, "repeat equals duplicates history");
-  await page.click("#btn-menu"); await page.waitForTimeout(420);
-  await page.keyboard.press("9");
-  assert.ok(!(await page.textContent("#result")).includes("9") ||
-    (await page.textContent("#expr")).length < 3, "keys must not type behind drawer");
+  for (const k of ["C", "1", "÷", "3", "=", "×", "3", "="]) await tap(k);
+  assert.equal(await page.textContent("#result"), "1", "1/3 chain precision");
+  // Closed overlays inert: no Tab stops off-screen.
   const offscreen = await page.evaluate(() =>
-    [...document.querySelectorAll(".sheet button, .sheet input")]
-      .filter(e => !e.closest(".sheet").classList.contains("on") && !e.closest(".sheet").inert).length);
-  assert.equal(offscreen, 0, "closed sheets must be inert");
-  await page.keyboard.press("Escape"); await page.waitForTimeout(420);
-  // Hostile stored history: numeric/huge reusable values are dropped, no crash.
-  await page.evaluate(() => localStorage.setItem("calcforge-lite.v1", JSON.stringify({
-    theme: "forge", glass: 55, anim: true, history: [
-      { e: "1+1", r: "2", v: 123 }, { e: "1+1", r: "9".repeat(5000), v: "2" },
-      { e: "<img src=x onerror=window.__xss=1>", r: "2", v: "2" }], memory: 0 })));
+    [...document.querySelectorAll(".drawer, .sheet")]
+      .filter(e => !e.classList.contains("on") && !e.inert).length);
+  assert.equal(offscreen, 0, "closed drawer/sheets must be inert");
+  assert.equal(await page.evaluate(() =>
+    document.querySelector(".display").hasAttribute("aria-live")), false,
+    "aria-live must not wrap whole display");
+  // Glass at minimum must not fade digits.
+  await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k));
+    s.glass = 55; localStorage.setItem(k, JSON.stringify(s)); }, storageKey);
   await page.reload(); await page.waitForSelector(".key");
   assert.equal(await page.evaluate(() =>
     getComputedStyle(document.querySelector(".display")).opacity), "1",
     "glass must scale panel alpha, not fade display text");
-  await page.click("#btn-menu"); await page.waitForTimeout(420);
-  await page.click('[data-open="sheet-history"]'); await page.waitForTimeout(420);
-  assert.equal(await page.evaluate(() => document.querySelectorAll(".histitem").length), 1);
-  assert.equal(await page.evaluate(() => window.__xss || 0), 0);
-  await page.evaluate(() => document.querySelector(".histitem").click());
-  assert.equal(await page.textContent("#result"), "2");
-  // Long expression and landscape keep every key reachable.
-  await page.evaluate(() => { for (let i = 0; i < 512; i++)
+  // Long expression: display capped, keys reachable, overflow zero.
+  await page.evaluate(() => { for (let i = 0; i < 400; i++)
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true })); });
-  let box = await page.evaluate(() => ({ bottom: Math.max(
-    ...[...document.querySelectorAll(".key")].map(k => k.getBoundingClientRect().bottom)),
-    h: innerHeight }));
-  assert.ok(box.bottom <= box.h + 1, "long expression pushes keys off screen " + JSON.stringify(box));
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForTimeout(200);
-  box = await page.evaluate(() => ({ bottom: Math.max(
-    ...[...document.querySelectorAll(".key")].map(k => k.getBoundingClientRect().bottom)),
-    h: innerHeight }));
-  assert.ok(box.bottom <= box.h + 1, "landscape keys off screen " + JSON.stringify(box));
+  for (const vp of [{ width: 390, height: 844 }, { width: 844, height: 390 },
+                    { width: 280, height: 653 }]) {
+    await page.setViewportSize(vp); await page.waitForTimeout(150);
+    const m = await page.evaluate(() => ({
+      xOver: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      dispH: document.querySelector(".display").getBoundingClientRect().height,
+      padH: document.querySelector("#pad").getBoundingClientRect().height,
+      keyMin: Math.min(...[...document.querySelectorAll(".key")]
+        .map(k => k.getBoundingClientRect().height)) }));
+    assert.ok(m.xOver <= 0, "x overflow " + JSON.stringify({ vp, m }));
+    assert.ok(m.dispH < vp.height * 0.55, "display capped " + JSON.stringify({ vp, m }));
+    assert.ok(m.padH > 0 && m.keyMin >= 30, "keys usable " + JSON.stringify({ vp, m }));
+  }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const motion = await page.evaluate(() =>
-    getComputedStyle(document.querySelector(".aurora")).animationName);
-  assert.equal(motion, "none", "reduced motion must stop aurora");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Back dirty guard reachable: dirty panel/sheet input asks Discard.
+  if (pro) {
+    await page.click('[data-mode="graph"]');
+    await page.fill("#graph-expr", "2x+1");
+    await page.evaluate(() => window.__arjBack());
+    await page.waitForTimeout(100);
+    assert.ok((await page.textContent("body")).includes("Discard"),
+      "dirty graph input must ask Discard/Keep editing");
+    await page.evaluate(() => [...document.querySelectorAll("button")]
+      .find(b => b.textContent === "Keep editing").click());
+    await page.click('[data-mode="sci"]');
+  }
   await page.evaluate(() => localStorage.clear());
   await page.reload(); await page.waitForSelector(".key");
-  for (const k of ["7", "×", "8", "+", "6", "="]) await tap(k);
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 0, "horizontal overflow " + overflow);

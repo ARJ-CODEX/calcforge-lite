@@ -15,7 +15,7 @@ JAR = NB / "toolchain/android-sdk/platforms/android-35/android.jar"
 JDK = NB / "toolchain/jdk21"
 SIGN = ROOT / "native-signing"
 EXPECTED = "9aa27638b892a5b50a9501d4039a158b54abbb75e5b633234c76dacfa7e9afdc"
-VERSION = "1.0.1"
+VERSION = "1.0.6"
 PKG = "com.arj.calcforgelite"
 import os
 env = dict(os.environ, JAVA_HOME=str(JDK),
@@ -114,7 +114,7 @@ def main():
     pkg_info = re.search(
         r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",
         badging).groups()
-    assert pkg_info == (PKG, "10001", VERSION), pkg_info
+    assert pkg_info == (PKG, "10006", VERSION), pkg_info
     final_dex = {c for c in dex_classes(dest)
                  if c.startswith("L" + PKG.replace(".", "/") + "/")}
     assert final_dex == expected, (final_dex, expected)
@@ -125,11 +125,11 @@ def main():
 
     notes = out_dir / "RELEASE_NOTES.md"
     notes.write_text(
-        "# CalcForge Lite 1.0.1 for Android\n\n"
+        "# CalcForge Lite 1.0.6 for Android\n\n"
         "A fast everyday calculator by A.R.J.\n\n"
         "- Everyday arithmetic with live preview, percent, copy and history.\n"
         "- 10 animated glass themes including Gaming Neon, Cyber Red and Arctic Glass, "
-        "with adjustable panel transparency and blurred aurora background.\n"
+        "with adjustable panel transparency and a static aurora background.\n"
         "- Smooth hamburger menu, history, settings and complete in-app guide.\n"
         "- Safe expression parser with no eval; no network permission; fully offline.\n"
         "- English interface and numerals on every device locale.\n"
@@ -140,6 +140,20 @@ def main():
         "landscape layout, panel transparency and parser hardening.\n"
         "- Back law: Back on the main screen asks Stay/Exit; unsaved edits ask "
         "Discard/Keep editing instead of being lost silently.\n"
+        "- Key sound (louder, clean click) and vibration with Settings toggles (persisted).\n"
+        "- Display: big main display shows the live result before = is pressed; "
+        "small gray top line shows the expression, and after = it shows "
+        "the expression with = while the result stays below.\n"
+        "- Pressing a second operator replaces the first (no invalid double "
+        "operators); minus after multiply/divide/power still goes negative.\n"
+        "- Smoothness fix: no backdrop blur, no infinite background animation, "
+        "no key shadows; transform/opacity motion only, timers paused in background, "
+        "WebView renderer bound to the app and reclaimed when hidden.\n"
+        "- MiniMax review fixes: Back Discard/Keep-editing reachable, VIBRATE "
+        "permission added, long expressions capped, panel transparency never "
+        "fades digits, minus after = chains, repeat = guard, memory guards, "
+        "closed panels inert, percent/tan/chain-precision fixes, edge swipe "
+        "clear of the Android Back gesture, renderer-death recovery.\n"
         "- Signed with the A.R.J Android release key. Android only.\n")
     sums = out_dir / "SHA256SUMS"
     sums.write_text("".join(

@@ -2,6 +2,87 @@
 
 Official downloads: https://github.com/ARJ-CODEX/calcforge-lite/releases
 
+## 1.0.6
+
+- Display change (user-directed): the big main display now shows the live
+  result as you type, before = is pressed; the small gray top line shows
+  the expression. After =, the top line shows "expression =" and the big
+  display keeps the result.
+- Pressing a second operator replaces the first instead of building an
+  invalid expression (for example tapping x twice no longer makes "5xx3"
+  with no live result); "-" after x, / or ^ still starts a negative number.
+
+## 1.0.5
+
+- MiniMax supplementary review fixes (Pro 6.0/10, Lite 7.5/10), every
+  finding verified locally first, heavy tests synced Pro<->Lite:
+  Back Discard/Keep-editing was unreachable (exclude:"body" matched every
+  input) — dirty detection fixed, converter/programmer/graph panels are
+  internal layers, only instantly-saved Settings are excluded.
+- VIBRATE permission added (vibration toggle was dead without it);
+  still no network permission.
+- Long expressions no longer break the layout (display capped with
+  scroll); overflow checked at 390x844, 844x390 and 280x653.
+- Panel transparency scales panel/key alpha only; digits never fade.
+- Minus after = chains from the result (5+5= -3= is 7); repeat = no
+  longer duplicates history; 1/x and sign toggle respect the length cap;
+  memory can never become Infinity and MR never inserts "Error".
+- Closed drawer/sheets are inert and hidden from focus/assistive tech;
+  only the result is a live region.
+- Percent applies to the whole term (100/(2+3)% = 0.2, 7%-3 = -2.93);
+  between two values % is still modulo (10%3 = 1). tan(pi/2) in radians
+  is reported undefined. Chaining keeps full precision (1/3 = *3 = 1).
+- Menu swipe starts 48px from the edge so it never fights the Android
+  Back gesture. WebView renderer death recreates the activity instead
+  of killing the app. Safe Browsing is set exactly once (off, bundled
+  assets only). Graph fixes (2x plots, oversized input fails fast)
+  synced to both calculators.
+
+## 1.0.4
+
+- Display model fixed (real-phone report): the top line shows the full
+  expression, the main display shows only the current entry number, and
+  the small line below shows the live result so far — including with a
+  trailing operator (9×95×965×6×6× shows entry 6 and the result below,
+  never the expression duplicated). Equals also tolerates a trailing
+  operator.
+- Calculator engine reviewed against mathjs (Apache-2.0, ~174 kB
+  minified+gzipped full bundle), expr-eval (MIT but unmaintained with
+  known code-execution advisories) and decimal.js (MIT, arithmetic only,
+  no expression parser). The built-in safe recursive-descent parser
+  (about 16 kB, no eval, offline) stays: it evaluates a typical
+  expression in roughly 8 microseconds and adding a library would grow
+  the app without a user-visible gain. Parser hardening synced between
+  Pro and Lite (nesting depth cap, tangent-undefined check, no implicit
+  multiplication between plain numbers).
+
+## 1.0.3
+
+- Display fix (real-phone report): typing 5×5 no longer turns the main
+  display into 25 before = is pressed. The main display keeps showing the
+  current entry; the live result appears only in the small preview line
+  below, and the main display becomes the result after =.
+- Key click is noticeably louder (peak gain 0.05 → 0.22 with a short
+  attack, still below clipping); sound and vibration Settings toggles
+  unchanged.
+
+## 1.0.2
+
+- Key sound and vibration on every key press, each with its own Settings
+  toggle (persisted). The click uses one lazily created WebAudio context,
+  suspended when the app is hidden, so it adds no background process.
+
+- Smoothness fix (real-phone report: very slow, not smooth): removed all
+  backdrop-filter blur (57 elements in Pro / 30 in Lite), the infinite
+  blurred-aurora and floating-orb animations, key shadows, result glow
+  text-shadow and filter transitions. Motion is transform/opacity only;
+  display updates write text only when it changes; the DEG/RAD toggle no
+  longer rebuilds the keypad; the transparency slider no longer saves on
+  every tick. No extra processes: no services, workers or intervals; the
+  single one-shot toast timer pauses with the app in the background, safe
+  browsing/geolocation/WebSQL/cache are off, and the WebView renderer is
+  bound to the activity and waived when hidden.
+
 ## 1.0.1
 
 - Back law: pressing Back on the main screen now asks Stay/Exit before closing; unsaved form edits (and running work where applicable) ask Discard/Keep editing instead of being lost silently. Ordinary internal Back stays immediate.

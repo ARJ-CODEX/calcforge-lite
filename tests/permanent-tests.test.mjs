@@ -169,3 +169,64 @@ test("core adversarial: parser caps and hostile expressions", () => {
     assert.throws(() => Core.evaluate(e), undefined, e.slice(0, 24));
   assert.equal(Core.evaluate("2(3)"), 6);
 });
+
+test("smoothness: no backdrop blur, infinite animation, key shadow or intervals", () => {
+  const css = read("style.css");
+  assert.doesNotMatch(css, /backdrop-filter/, "backdrop blur re-blurs every frame");
+  assert.doesNotMatch(css, /animation:[^;}]*infinite/, "no infinite animation");
+  assert.doesNotMatch(css, /filter\s*:/, "no CSS filter paint cost");
+  const keyRule = (css.match(/\.key\{[^}]*\}/) || [""])[0];
+  assert.doesNotMatch(keyRule, /box-shadow/, "keys must not carry shadow paint");
+  const app = read("app.js");
+  assert.doesNotMatch(app, /setInterval|new Worker/, "no intervals/workers");
+  assert.equal((app.match(/setTimeout/g) || []).length, 1, "one one-shot toast timer only");
+  const java = fs.readFileSync(path.join(root, "android/src/com/arj/calcforgelite/MainActivity.java"), "utf8");
+  assert.match(java, /pauseTimers\(\)/, "timers pause in background");
+  assert.match(java, /RENDERER_PRIORITY_BOUND/, "renderer bound/waived when hidden");
+  assert.match(java, /setSafeBrowsingEnabled\(false\)/);
+  const manifest = read("android/AndroidManifest.xml");
+  assert.doesNotMatch(manifest, /<service|<receiver|<provider|android:process/);
+});
+
+test("themes: unique ids, text contrast >= 4.5 on panel and key", () => {
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const rgba = s => s.match(/[\d.]+/g).map(Number);
+  const lum = rgb => {
+    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+  };
+  const over = (fg, bg) => fg.slice(0, 3).map((v, i) => v * fg[3] + bg[i] * (1 - fg[3]));
+  assert.ok(Core.THEMES.length >= 10, "gaming themes included");
+  assert.equal(new Set(Core.THEMES.map(t => t.id)).size, Core.THEMES.length);
+  for (const t of Core.THEMES) {
+    const bg = hex(t.bg), text = lum(hex(t.text));
+    for (const surface of [t.panel, t.key]) {
+      // panel surfaces also get a static rgba(0,0,0,.32) darkening layer
+      const comp = over([0, 0, 0, 0.32], over(rgba(surface), bg));
+      const ratio = (Math.max(text, lum(comp)) + 0.05) / (Math.min(text, lum(comp)) + 0.05);
+      assert.ok(ratio >= 4.5, `${t.name} contrast ${ratio.toFixed(2)} < 4.5`);
+    }
+  }
+});
+
+test("key sound + vibration toggles: present, persisted, lazy audio", () => {
+  const html = read("index.html");
+  assert.match(html, /id="sound-toggle"/); assert.match(html, /id="vibrate-toggle"/);
+  const app = read("app.js");
+  assert.match(app, /sound: true, vibrate: true/, "defaults on");
+  assert.match(app, /typeof p\.sound === "boolean"/, "sound persisted");
+  assert.match(app, /typeof p\.vibrate === "boolean"/, "vibrate persisted");
+  assert.match(app, /if \(state\.vibrate\)/, "vibration respects toggle");
+  assert.match(app, /if \(state\.sound\) clickSound/, "sound respects toggle");
+  assert.match(app, /if \(!audioCtx\) audioCtx = new AC\(\)/, "audio context lazy, not at startup");
+  assert.match(app, /audioCtx\.suspend\(\)/, "audio suspended when hidden");
+});
+
+test("display law + audible click (1.0.4 regression)", () => {
+  const app = read("app.js");
+  assert.match(app, /ds\.main/, "big main display shows live result before = (1.0.6)");
+  assert.match(app, /displayState/);
+  const peak = app.match(/exponentialRampToValueAtTime\(([0-9.]+), t \+ 0\.006\)/);
+  assert.ok(peak && Number(peak[1]) >= 0.18 && Number(peak[1]) <= 0.35,
+    "click peak gain audible but below clipping: " + (peak && peak[1]));
+});

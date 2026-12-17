@@ -96,10 +96,13 @@
           next(); const r = parseUnary();
           if (tok.t === "/") { if (r === 0) throw new Error("Cannot divide by zero"); v = v / r; }
           else v = v * r;
-        } else if (tok && tok.t === "%" && startsFactor(tokens[pos + 1])) {
-          next(); const r = parseUnary();
-          if (r === 0) throw new Error("Cannot divide by zero");
-          v = v % r;
+        } else if (tok && tok.t === "%") {
+          next();
+          if (startsFactor(peek())) { // between two values: modulo, 10%3 = 1
+            const r = parseUnary();
+            if (r === 0) throw new Error("Cannot divide by zero");
+            v = v % r;
+          } else v = v / 100; // percent of the whole term: 100/(2+3)% = 0.2
         } else if (startsFactor(tok) && !(tok.t === "num" && !tok.constant)) {
           v = v * parseUnary(); // implicit multiplication: 2pi, 3(1+2); never 2 3
         } else break;
@@ -128,7 +131,6 @@
       for (;;) {
         const tok = peek();
         if (tok && tok.t === "!") { next(); v = factorial(v); }
-        else if (tok && tok.t === "%" && !startsFactor(tokens[pos + 1])) { next(); v = v / 100; }
         else break;
       }
       return v;
@@ -156,6 +158,8 @@
             throw new Error("Tangent is undefined at this angle");
           a = arg * Math.PI / 180;
         }
+        if (tok.v === "tan" && Math.abs(Math.cos(a)) < 1e-12)
+          throw new Error("Tangent is undefined at this angle");
         let r = FUNCS[tok.v](a);
         if (TRIG.has(tok.v) && Math.abs(r) < 1e-15) r = 0; // sin(180deg) is exactly 0
         if (deg && INVTRIG.has(tok.v)) r = r * 180 / Math.PI;
@@ -169,6 +173,32 @@
     if (typeof result !== "number" || Number.isNaN(result)) throw new Error("Result is not a number");
     if (!Number.isFinite(result)) throw new Error("Result is too large");
     return result;
+  }
+
+
+  /* Display model (1.0.6, user-directed): small gray expression on top,
+     big main display shows the LIVE result before = is pressed
+     ("5*5" -> main 25, trailing "9*95*...*6*" -> main 29,702,700).
+     With no complete operation yet, main shows the current entry.
+     After =, top shows "expression =" and main keeps the result. */
+  function displayState(input, opts) {
+    const expr = String(input == null ? "" : input);
+    if (!expr) return { entry: "0", preview: "", main: "0", validExpr: "" };
+    let valid = expr;
+    for (;;) {
+      const stripped = valid.replace(/(?:sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round)\(?$/, "")
+        .replace(/[+\-*/^(,]+$/, "");
+      if (stripped === valid) break;
+      valid = stripped;
+    }
+    const nums = expr.match(/\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+|pi|tau|(?<![a-z])e(?![a-z])/g);
+    let entry = nums && nums.length ? nums[nums.length - 1] : "0";
+    if (/^-\d/.test(expr) && nums && nums.length === 1) entry = "-" + entry;
+    let preview = "";
+    if (valid && (/[+\-*/^%!()]/.test(valid.slice(1)) || /[a-z]\(/.test(valid))) {
+      try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
+    }
+    return { entry, preview, main: preview ? preview.slice(2) : entry, validExpr: valid };
   }
 
   function formatNumber(n, precision) {
@@ -189,11 +219,9 @@
   function plainNumber(n) {
     if (!Number.isFinite(n)) return "Error";
     if (n === 0) return "0";
-    const abs = Math.abs(n);
-    if (abs >= 1e15 || abs < 1e-9) return n.toExponential(8).replace(/\.?0+e/, "e");
-    const rounded = Number(n.toPrecision(12));
-    if (Math.abs(rounded) >= 1e15) return rounded.toExponential(8).replace(/\.?0+e/, "e");
-    return String(rounded);
+    /* Full round-trip precision: chaining 1/3 = then *3 gives exactly 1.
+       Display formatting (12 digits) is formatNumber's job, not this one. */
+    return String(n);
   }
 
   /* Unit conversion. Factors are exact definitions where they exist. */
@@ -248,11 +276,20 @@
       throw new Error("Graph range is invalid");
     const pts = [];
     const n = Math.max(10, Math.min(2000, count || 400));
+    const source = String(expr == null ? "" : expr);
+    // Reject oversized input before the per-point substitution loop: a huge
+    // expression must never freeze the app (481 copies of a 200 KB string).
+    if (source.length > MAX_EXPR) {
+      for (let i = 0; i <= n; i++) pts.push({ x: xMin + (xMax - xMin) * i / n, y: null });
+      return pts;
+    }
     for (let i = 0; i <= n; i++) {
       const x = xMin + (xMax - xMin) * i / n;
       let y = null;
       try {
-        const substituted = "(" + String(expr).replace(/\bx\b/g, "(" + x + ")") + ")";
+        // Replace x/X only when not part of a longer name, so 2x and 3x+1
+        // plot correctly while exp(x) keeps its function name intact.
+        const substituted = "(" + source.replace(/(?<![A-Za-z])[xX](?![A-Za-z])/g, "(" + x + ")") + ")";
         y = evaluate(substituted, opts);
         if (!Number.isFinite(y) || Math.abs(y) > 1e7) y = null;
       } catch (e) { y = null; }
@@ -269,12 +306,12 @@
     { id: "midnight", name: "Midnight Blue", bg: "#04101f", panel: "rgba(10,32,58,.68)", key: "rgba(18,52,92,.82)", text: "#e1f0ff", accent: "#3aa0ff", accent2: "#7a5cff", glow: "rgba(58,160,255,.5)" },
     { id: "emerald", name: "Emerald Arena", bg: "#03150d", panel: "rgba(8,44,30,.68)", key: "rgba(14,70,48,.82)", text: "#dcffe9", accent: "#2bff88", accent2: "#ffe14d", glow: "rgba(43,255,136,.45)" },
     { id: "sunset", name: "Sunset Drive", bg: "#1c0a18", panel: "rgba(56,20,44,.66)", key: "rgba(88,32,62,.82)", text: "#ffe9f2", accent: "#ff7a3d", accent2: "#ff2e88", glow: "rgba(255,122,61,.5)" },
-    { id: "arctic", name: "Arctic Glass", bg: "#0b1620", panel: "rgba(180,220,240,.16)", key: "rgba(200,230,250,.2)", text: "#f2fbff", accent: "#9fe8ff", accent2: "#ffffff", glow: "rgba(159,232,255,.5)" },
+    { id: "arctic", name: "Arctic Glass", bg: "#0b1620", panel: "rgba(22,44,62,.8)", key: "rgba(32,58,78,.88)", text: "#f2fbff", accent: "#9fe8ff", accent2: "#ffffff", glow: "rgba(159,232,255,.5)" },
     { id: "candy", name: "Candy Pop", bg: "#1a0b24", panel: "rgba(58,24,84,.66)", key: "rgba(92,40,130,.82)", text: "#ffeafd", accent: "#ff6ee7", accent2: "#5cf2ff", glow: "rgba(255,110,231,.5)" },
     { id: "carbon", name: "Mono Carbon", bg: "#0c0c0c", panel: "rgba(30,30,30,.78)", key: "rgba(48,48,48,.9)", text: "#f2f2f2", accent: "#ffffff", accent2: "#9a9a9a", glow: "rgba(255,255,255,.35)" }
   ];
 
-  global.CalcCore = { evaluate, formatNumber, plainNumber, normalizeDigits,
+  global.CalcCore = { evaluate, displayState, formatNumber, plainNumber, normalizeDigits,
     convert, UNITS, toBase, fromBase, graphPoints, THEMES, MAX_EXPR };
   if (typeof module !== "undefined" && module.exports) module.exports = global.CalcCore;
 })(typeof window !== "undefined" ? window : globalThis);

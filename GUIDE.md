@@ -1,26 +1,29 @@
 # CalcForge Lite User Guide
 
-**Current version:** 1.0.1 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.1`)
+**Current version:** 1.0.6 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.6`)
 
 CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-lite
 
 ## Getting started
-Tap numbers and operators. The live preview under the display shows the
-result as you type. Tap = to finish; the calculation is saved to History.
+Tap numbers and operators. The small gray line on top shows the expression;
+the big display below shows the live result as you type, before you press =.
+Tap = to finish: the top line shows the expression with =, the big display
+keeps the result, and the calculation is saved to History.
 Tap the copy button to copy the result. Backspace deletes the last number,
 operator or function name. C clears everything.
 
 ## Menu
 The hamburger menu (top left) opens History, Themes, Settings and this guide.
-Swipe from the left edge to open it. Escape, tapping outside, or the
+Swipe right starting a little in from the left edge to open it (the very edge is Android's Back gesture). Escape, tapping outside, or the
 Android Back button closes an open panel before leaving the app.
 
 ## Themes and transparency
 Ten themes are included: Forge Black Gold, Gaming Neon, Cyber Red,
 Royal Gold, Midnight Blue, Emerald Arena, Sunset Drive, Arctic Glass,
-Candy Pop and Mono Carbon. Panels use real transparency with a blurred,
-animated aurora background and floating glass orbs. In Settings you can
-adjust panel transparency and turn animations off. The app also respects
+Candy Pop and Mono Carbon. Panels use real transparency over a static aurora background
+with glass orbs; motion is transform/opacity only so key presses stay smooth. In Settings you can
+adjust panel transparency, turn animations off, and turn key
+sound and vibration on or off. The app also respects
 the system reduced-motion setting.
 
 ## History
@@ -53,7 +56,8 @@ Uninstalling the app deletes its data.
   pushing the keypad off screen.
 
 ## Back button
-Pressing Android Back on the main screen asks Stay or Exit before CalcForge Lite closes. Inside the app, Back closes the open panel immediately. Settings and history save instantly, so panels close immediately.
+Pressing Android Back on the main screen asks Stay or Exit before CalcForge Lite closes. Inside the app, Back closes the open panel immediately. Settings save instantly. If a converter, programmer or graph field has
+unsaved edits, Back asks Discard or Keep editing instead of losing them.
 
 ## Platform notes
 Android only, signed with the A.R.J Android release key. No Web or PWA release.
