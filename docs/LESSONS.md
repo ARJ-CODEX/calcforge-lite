@@ -135,3 +135,8 @@
   the small gray top line. After =, top "expression =", result big.
   Regression-tested with the screenshot case in
   tests/display-108.test.mjs + browser smoke, synced Pro<->Lite.
+
+- 1.0.9 display final clarification (user, swap lines only): expression
+  comes DOWN into BIG main while typing; realtime result SMALL on top,
+  never big before =. After = result big, expression= top. Do not flip
+  this again: 1.0.8 (result big) was explicitly rejected by the user.

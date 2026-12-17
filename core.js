@@ -176,10 +176,11 @@
   }
 
 
-  /* Display model (1.0.8, user-directed): the small gray top line shows
-     the expression being typed ("6*6*5262255*66"); the BIG main display
-     shows the realtime result ("12,503,117,880") before = is pressed.
-     After =, top shows "expression =" and main shows the result. */
+  /* Display model (1.0.9, user final clarification — swap lines only):
+     the expression being typed comes DOWN into the BIG main display
+     ("6*6*5262255*66"); the realtime result is shown SMALL on the top
+     line ("= 12,503,117,880"), never big before =. After =, top shows
+     "expression =" and main shows the result big. */
   function displayState(input, opts) {
     const expr = String(input == null ? "" : input);
     if (!expr) return { entry: "0", preview: "", top: "", main: "0", validExpr: "" };
@@ -205,14 +206,13 @@
     if (valid && (/[+\-*/^%!()]/.test(valid.slice(1)) || /[a-z]\(/.test(valid))) {
       try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
     }
-    /* Realtime result, BIG in main. A trailing operator still shows the
-       completed part ("5+" -> top "5+", main "5"). With no computable
-       preview yet, main shows the current entry. */
+    /* Realtime result, SMALL on top. A trailing operator still previews
+       the completed part ("5+" -> main "5+", top "= 5"). */
     if (!preview && valid && valid !== expr) {
       try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
     }
-    const main = preview ? preview.slice(2) : entry;
-    const top = preview || /[+\-*/^%!()]/.test(expr.slice(1)) ? expr : "";
+    const main = expr;
+    const top = preview;
     return { entry, preview, top, main, validExpr: valid };
   }
 

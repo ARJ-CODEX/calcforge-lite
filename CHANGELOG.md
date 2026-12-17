@@ -2,6 +2,15 @@
 
 Official downloads: https://github.com/ARJ-CODEX/calcforge-lite/releases
 
+## 1.0.9
+
+- Display final clarification (user, swap lines only, supersedes 1.0.8):
+  the expression line comes DOWN into the BIG main display while typing
+  ("6x6x5262255x66" big below); the realtime result is shown SMALL on
+  the top line ("= 12,503,117,880"), never big before =. After =, the
+  top line shows "expression =" and the big display shows the result.
+  All 1.0.7 Qwen4-Max review fixes are kept.
+
 ## 1.0.8
 
 - Display correction (user-directed, supersedes 1.0.7): the realtime

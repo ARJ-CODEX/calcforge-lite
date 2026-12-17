@@ -65,8 +65,8 @@
   function render(pop) {
     if (justEval) return; // after =: top "expression =", main result (set by equals)
     const ds = C.displayState(expr, { angle: state.angle });
-    /* 1.0.8: small top line = expression being typed; BIG main =
-       realtime result before =. */
+    /* 1.0.9: expression comes DOWN into BIG main; realtime result
+       SMALL on top line, never big before =. */
     setText(exprEl, "expr", (ds.top || " ").replace(/\*/g, "×").replace(/\//g, "÷"));
     setText(previewEl, "preview", "");
     if (resultEl.classList.contains("error")) resultEl.classList.remove("error");

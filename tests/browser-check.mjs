@@ -31,41 +31,41 @@ try {
   };
   for (const k of ["7", "×", "8", "+", "6", "="]) await tap(k);
   assert.equal(await page.textContent("#result"), "62");
-  // 1.0.8: small top = expression; BIG main = realtime result
+  // 1.0.9: BIG main = expression; small top = realtime result
   for (const k of ["C", "5", "×", "5"]) await tap(k);
-  assert.equal(await page.textContent("#expr"), "5×5", "expression small on top before =");
-  assert.equal(await page.textContent("#result"), "25", "realtime result big in main before =");
+  assert.equal(await page.textContent("#expr"), "= 25", "realtime result small on top before =");
+  assert.equal(await page.textContent("#result"), "5×5", "expression BIG in main before =");
   await tap("=");
   assert.equal(await page.textContent("#expr"), "5×5 =");
   assert.equal(await page.textContent("#result"), "25", "result big in main after =");
   // Annotated screenshot case
   for (const k of ["C","6","×","6","×","5","2","6","2","2","5","5","×","6","6"]) await tap(k);
-  assert.equal(await page.textContent("#expr"), "6×6×5262255×66");
-  assert.equal(await page.textContent("#result"), "12,503,117,880", "realtime result BIG before =");
+  assert.equal(await page.textContent("#expr"), "= 12,503,117,880", "realtime result SMALL top before =");
+  assert.equal(await page.textContent("#result"), "6×6×5262255×66", "expression BIG main before =");
   await tap("=");
   assert.equal(await page.textContent("#expr"), "6×6×5262255×66 =");
   assert.equal(await page.textContent("#result"), "12,503,117,880");
   // Screenshot case: double x tap must not break the live result
   for (const k of ["C","5","×","5","×","5","×","5","×","×","6","4","3","6","4","2","+","2","3"]) await tap(k);
-  assert.equal(await page.textContent("#expr"), "5×5×5×5×643642+23");
-  assert.equal(await page.textContent("#result"), "402,276,273", "screenshot realtime result big before =");
+  assert.equal(await page.textContent("#expr"), "= 402,276,273", "screenshot realtime result small top before =");
+  assert.equal(await page.textContent("#result"), "5×5×5×5×643642+23", "screenshot expression BIG main before =");
   await tap("=");
   assert.equal(await page.textContent("#result"), "402,276,273");
-  // Trailing operator: expression small top, realtime result big
+  // Trailing operator: expression BIG main, realtime result small top
   for (const k of ["C","9","×","9","5","×","9","6","5","×","6","×","6","×"]) await tap(k);
-  assert.equal(await page.textContent("#expr"), "9×95×965×6×6×");
-  assert.equal(await page.textContent("#result"), "29,702,700");
+  assert.equal(await page.textContent("#expr"), "= 29,702,700");
+  assert.equal(await page.textContent("#result"), "9×95×965×6×6×");
   await tap("⌫");
-  assert.equal(await page.textContent("#expr"), "9×95×965×6×6");
-  assert.equal(await page.textContent("#result"), "29,702,700");
+  assert.equal(await page.textContent("#expr"), "= 29,702,700");
+  assert.equal(await page.textContent("#result"), "9×95×965×6×6");
   await tap("="); assert.equal(await page.textContent("#result"), "29,702,700");
   for (const k of ["×","2","="]) await tap(k);
   assert.equal(await page.textContent("#result"), "59,405,400", "chaining after =");
   await tap("C"); assert.equal(await page.textContent("#result"), "0");
   // Qwen 1.0.7 regressions (behavioral, real Chromium).
   for (const k of ["C", "5", "×", "−", "×"]) await tap(k);
-  assert.equal(await page.textContent("#expr"), "5×", "5x-x must be 5x, never 5xx");
-  assert.equal(await page.textContent("#result"), "5");
+  assert.equal(await page.textContent("#expr"), "= 5", "realtime result small top");
+  assert.equal(await page.textContent("#result"), "5×", "5x-x must be 5x, never 5xx");
   for (const k of ["3", "="]) await tap(k);
   assert.equal(await page.textContent("#result"), "15");
   // Pointer tap blurs the key: Enter is equals, not a re-press (Lite bug).
@@ -85,25 +85,25 @@ try {
   await page.waitForSelector(".arj-back-dialog");
   await page.keyboard.press("9");
   await page.keyboard.press("Backspace");
-  assert.equal(await page.textContent("#expr"), "5+5", "typing must not reach keypad behind dialog");
-  assert.equal(await page.textContent("#result"), "10");
+  assert.equal(await page.textContent("#expr"), "= 10", "typing must not reach keypad behind dialog");
+  assert.equal(await page.textContent("#result"), "5+5");
   await page.keyboard.press("Tab");
   assert.ok(await page.evaluate(() =>
     document.querySelector(".arj-back-dialog").contains(document.activeElement)),
     "Tab trapped in dialog");
   await page.keyboard.press("Escape");
   assert.equal(await page.evaluate(() => !!document.querySelector(".arj-back-dialog")), false);
-  assert.equal(await page.textContent("#expr"), "5+5");
-  assert.equal(await page.textContent("#result"), "10");
+  assert.equal(await page.textContent("#expr"), "= 10");
+  assert.equal(await page.textContent("#result"), "5+5");
   if (pro) {
     await page.click('[data-mode="sci"]');
     // MR: no concatenation; operand after operator; fresh after =.
     for (const k of ["MC", "C", "3", "M+", "C", "5", "MR"]) await tap(k);
-    assert.equal(await page.textContent("#expr"), "5×(3)", "MR after value multiplies");
-    assert.equal(await page.textContent("#result"), "15");
+    assert.equal(await page.textContent("#expr"), "= 15", "MR after value multiplies");
+    assert.equal(await page.textContent("#result"), "5×(3)");
     for (const k of ["C", "5", "+", "MR"]) await tap(k);
-    assert.equal(await page.textContent("#expr"), "5+3");
-    assert.equal(await page.textContent("#result"), "8");
+    assert.equal(await page.textContent("#expr"), "= 8");
+    assert.equal(await page.textContent("#result"), "5+3");
     await tap("="); await tap("MR");
     assert.equal(await page.textContent("#result"), "3", "MR after = starts fresh");
     // M+ with trailing operator adds the completed part.

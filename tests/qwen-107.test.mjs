@@ -16,13 +16,13 @@ const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
 const core = fs.readFileSync(path.join(root, "core.js"), "utf8");
 
 test("preview gaps: unclosed paren/function, unmatched ), trailing dot", () => {
-  assert.equal(C.displayState("(5+3").main, "8");
+  assert.equal(C.displayState("(5+3").top, "= 8");
   assert.equal(C.displayState("(5+3").validExpr, "(5+3)");
-  assert.equal(C.displayState("sin(90").main, "1");
-  assert.equal(C.displayState("5*(3+2").main, "25");
-  assert.equal(C.displayState("5+3)").main, "8");
-  assert.equal(C.displayState("5+.").main, "5");
-  assert.equal(C.displayState("5+sin(").main, "5");
+  assert.equal(C.displayState("sin(90").top, "= 1");
+  assert.equal(C.displayState("5*(3+2").top, "= 25");
+  assert.equal(C.displayState("5+3)").top, "= 8");
+  assert.equal(C.displayState("5+.").top, "= 5");
+  assert.equal(C.displayState("5+sin(").top, "= 5");
 });
 test("graph: x-heavy expression plots, oversized still fails fast, eval cap kept", () => {
   const pts = C.graphPoints("x+".repeat(200) + "x", -1, 1, 10, {});

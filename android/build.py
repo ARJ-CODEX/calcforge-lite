@@ -15,7 +15,7 @@ JAR = NB / "toolchain/android-sdk/platforms/android-35/android.jar"
 JDK = NB / "toolchain/jdk21"
 SIGN = ROOT / "native-signing"
 EXPECTED = "9aa27638b892a5b50a9501d4039a158b54abbb75e5b633234c76dacfa7e9afdc"
-VERSION = "1.0.8"
+VERSION = "1.0.9"
 PKG = "com.arj.calcforgelite"
 import os
 env = dict(os.environ, JAVA_HOME=str(JDK),
@@ -114,7 +114,7 @@ def main():
     pkg_info = re.search(
         r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",
         badging).groups()
-    assert pkg_info == (PKG, "10008", VERSION), pkg_info
+    assert pkg_info == (PKG, "10009", VERSION), pkg_info
     final_dex = {c for c in dex_classes(dest)
                  if c.startswith("L" + PKG.replace(".", "/") + "/")}
     assert final_dex == expected, (final_dex, expected)
@@ -125,7 +125,7 @@ def main():
 
     notes = out_dir / "RELEASE_NOTES.md"
     notes.write_text(
-        "# CalcForge Lite 1.0.8 for Android\n\n"
+        "# CalcForge Lite 1.0.9 for Android\n\n"
         "A fast everyday calculator by A.R.J.\n\n"
         "- Everyday arithmetic with live preview, percent, copy and history.\n"
         "- 10 animated glass themes including Gaming Neon, Cyber Red and Arctic Glass, "
@@ -141,10 +141,10 @@ def main():
         "- Back law: Back on the main screen asks Stay/Exit; unsaved edits ask "
         "Discard/Keep editing instead of being lost silently.\n"
         "- Key sound (louder, clean click) and vibration with Settings toggles (persisted).\n"
-        "- Display: small gray top line shows the expression being typed; "
-        "the BIG main display shows the realtime result before = is "
+        "- Display: the expression being typed is in the BIG main display; "
+        "the realtime result is small on the top line before = is "
         "pressed, and after = the top line shows the expression with = "
-        "while the result stays big below.\n"
+        "while the result is big below.\n"
         "- Pressing a second operator replaces the first (no invalid double "
         "operators); minus after multiply/divide/power still goes negative.\n"
         "- Smoothness fix: no backdrop blur, no infinite background animation, "
