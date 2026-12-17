@@ -1,5 +1,7 @@
 # CalcForge Lite User Guide
 
+**Current version:** 1.0.1 (2026-12-17) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.1`)
+
 CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-lite
 
 ## Getting started
@@ -50,6 +52,9 @@ Uninstalling the app deletes its data.
   reachable; long expressions scroll inside the display instead of
   pushing the keypad off screen.
 
+## Back button
+Pressing Android Back on the main screen asks Stay or Exit before CalcForge Lite closes. Inside the app, Back closes the open panel immediately. Settings and history save instantly, so panels close immediately.
+
 ## Platform notes
 Android only, signed with the A.R.J Android release key. No Web or PWA release.
 
@@ -62,3 +67,4 @@ remains fully useful and no feature here is locked behind a fake checkout.
 A verified bug reporter may opt in to be credited by chosen display name and
 GitHub profile as a development contributor. A.R.J remains the owner.
 No credit is added without verification and explicit consent.
+

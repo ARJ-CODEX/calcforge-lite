@@ -1,12 +1,15 @@
 package com.arj.calcforgelite;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebBackForwardList;
 import android.webkit.WebChromeClient;
@@ -21,14 +24,13 @@ import android.window.OnBackInvokedDispatcher;
  * CalcForge Lite Android shell by A.R.J.
  * Hardened shell: predictive back, WebView lifecycle teardown,
  * file-chooser callback closed exactly once, state-restore fallback,
- * runtime-only assets, no network permission, no JavaScript bridge.
+ * runtime-only assets, no network permission, an exit-only JavaScript bridge.
  * Navigation is locked to bundled assets; external URLs are refused.
  */
 public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private OnBackInvokedCallback backCb;
-    private boolean backPending;
 
     private void closeFileCb(Uri[] value) {
         if (fileCb != null) {
@@ -38,22 +40,43 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean backPending;
+
+    /* Back law (2026-12-17): ask the page first. It shows Stay/Exit at
+       the root and Discard/Keep editing for a dirty form, and only
+       returns "back" for an ordinary internal history step. If the page
+       cannot answer, never exit silently: confirm natively. */
     private void handleBack() {
         if (web == null) { finish(); return; }
         if (backPending) return;
         backPending = true;
-        // Close an open drawer/sheet first; only leave when none is open.
-        // One-way evaluateJavascript, still no JavaScript bridge.
         web.evaluateJavascript(
-            "(function(){return !!(window.__arjCloseOverlays&&window.__arjCloseOverlays());})()",
+            "window.__arjBack ? window.__arjBack() : null",
             new ValueCallback<String>() {
                 @Override public void onReceiveValue(String value) {
                     backPending = false;
-                    if ("true".equals(value)) return;
-                    if (web != null && web.canGoBack()) web.goBack();
-                    else finish();
+                    if (web == null) return;
+                    if ("\"handled\"".equals(value)) return;
+                    if (web.canGoBack()) { web.goBack(); return; }
+                    if ("\"back\"".equals(value)) {
+                        web.evaluateJavascript(
+                            "window.__arjRootExit && window.__arjRootExit()", null);
+                    } else {
+                        showExitDialog();
+                    }
                 }
             });
+    }
+
+    private void showExitDialog() {
+        new AlertDialog.Builder(this)
+            .setTitle("Exit CalcForge Lite?")
+            .setMessage("Exit CalcForge Lite?")
+            .setNegativeButton("Stay", null)
+            .setPositiveButton("Exit", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) { finish(); }
+            })
+            .show();
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -70,6 +93,7 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setGeolocationEnabled(false);
         if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(true);
+        web.addJavascriptInterface(new ArjNative(), "ArjNative");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if (r.getUrl() == null) return true;
@@ -142,5 +166,15 @@ public class MainActivity extends Activity {
             web = null;
         }
         super.onDestroy();
+    }
+
+    /* Minimal bridge: exit only, used after the Stay/Exit prompt. */
+    public class ArjNative {
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { finish(); }
+            });
+        }
     }
 }

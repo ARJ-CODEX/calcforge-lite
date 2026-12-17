@@ -145,7 +145,7 @@ test("heavy-test regressions: shell, a11y, motion, docs identity", () => {
   const html = read("index.html");
   assert.equal((html.match(/role="dialog"/g) || []).length, 5);
   const java = read("android/src/com/arj/calcforgelite/MainActivity.java");
-  assert.ok(java.includes("__arjCloseOverlays") && java.includes("fileCb = cb"));
+  assert.ok(java.includes("__arjBack") && java.includes("fileCb = cb"));
   assert.ok(read("android/build.py").includes(".idsig"));
   assert.equal(read("GUIDE.md").includes("Android Back button closes"), true);
   assert.ok(read("guide.js").includes("Android Back button closes"));
