@@ -215,26 +215,39 @@
     return { entry, preview, top, main, validExpr: valid, value };
   }
 
-  function formatNumber(n, precision) {
+  /* Display only: at most 3 decimal places, rounded, trailing zeros
+     trimmed (45.146341... -> "45.146", 156.20000000000002 -> "156.2").
+     Internal values keep full precision (plainNumber) for chaining.
+     Tiny magnitudes use exponential so they never display as a false 0. */
+  function formatNumber(n) {
     if (typeof n !== "number" || !Number.isFinite(n)) return "Error";
     if (n === 0) return "0";
-    const p = precision || 12;
     const abs = Math.abs(n);
-    if (abs >= 1e15 || abs < 1e-9) {
-      return n.toExponential(8).replace(/\.?0+e/, "e");
+    if (abs >= 999999999999999 || abs < 0.001) {
+      return n.toExponential(3).replace(/\.?0+e/, "e");
     }
-    let rounded = Number(n.toPrecision(p));
-    if (Math.abs(rounded) >= 1e15) return rounded.toExponential(8).replace(/\.?0+e/, "e");
-    const parts = String(rounded).split(".");
+    let rounded = Math.round(n * 1000) / 1000;
+    if (rounded === 0) return "0";
+    if (Math.abs(rounded) >= 1e15) return rounded.toExponential(3).replace(/\.?0+e/, "e");
+    const parts = rounded.toFixed(3).replace(/\.?0+$/, "").split(".");
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     return parts.join(".");
+  }
+
+  /* Display form of an expression: numeric literals (e.g. a chained
+     full-precision result) shown with at most 3 decimals; the stored
+     expression itself is untouched. */
+  function formatExpression(expr) {
+    return String(expr == null ? "" : expr).replace(
+      /\d+\.\d{4,}(?:[eE][+-]?\d+)?|\d+(?:\.\d+)?[eE][+-]?\d+/g,
+      (m) => formatNumber(Number(m)).replace(/,/g, ""));
   }
 
   function plainNumber(n) {
     if (!Number.isFinite(n)) return "Error";
     if (n === 0) return "0";
     /* Full round-trip precision: chaining 1/3 = then *3 gives exactly 1.
-       Display formatting (12 digits) is formatNumber's job, not this one. */
+       Display formatting (3 decimals) is formatNumber's job, not this one. */
     return String(n);
   }
 
@@ -325,7 +338,7 @@
     { id: "carbon", name: "Mono Carbon", bg: "#0c0c0c", panel: "rgba(30,30,30,.78)", key: "rgba(48,48,48,.9)", text: "#f2f2f2", accent: "#ffffff", accent2: "#9a9a9a", glow: "rgba(255,255,255,.35)" }
   ];
 
-  global.CalcCore = { evaluate, displayState, formatNumber, plainNumber, normalizeDigits,
+  global.CalcCore = { evaluate, displayState, formatNumber, formatExpression, plainNumber, normalizeDigits,
     convert, UNITS, toBase, fromBase, graphPoints, THEMES, MAX_EXPR };
   if (typeof module !== "undefined" && module.exports) module.exports = global.CalcCore;
 })(typeof window !== "undefined" ? window : globalThis);

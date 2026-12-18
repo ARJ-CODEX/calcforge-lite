@@ -12,11 +12,11 @@ CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animat
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.13 (2026-12-18)
+**Current version:** 1.0.14 (2026-12-18)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.13`)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.14`)
 
-Version 1.0.13 is a native Android release by A.R.J. Download `CalcForge-Lite-1.0.13-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
+Version 1.0.14 is a native Android release by A.R.J. Download `CalcForge-Lite-1.0.14-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
 
 ### Verify before installing
 

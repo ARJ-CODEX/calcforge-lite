@@ -1,0 +1,36 @@
+{
+  "appId": "com.arj.calcforgelite",
+  "productName": "CalcForge Lite",
+  "files": [
+    "main.js",
+    "preload.js",
+    "index.html",
+    "style.css",
+    "app.js",
+    "core.js",
+    "config.js",
+    "guide.js",
+    "locale-en.js",
+    "icon-192.png",
+    "icon-512.png",
+    "favicon.ico",
+    "LICENSE",
+    "GUIDE.md",
+    "package.json"
+  ],
+  "linux": {
+    "target": [
+      "deb",
+      "AppImage"
+    ],
+    "category": "Utility",
+    "icon": "icon-512.png",
+    "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>"
+  },
+  "deb": {
+    "artifactName": "CalcForge-Lite-${version}-linux-amd64.deb"
+  },
+  "appImage": {
+    "artifactName": "CalcForge-Lite-${version}-linux-x86_64.AppImage"
+  }
+}

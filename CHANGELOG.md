@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.14 — 2026-12-19
+
+- Results display at most 3 decimal places (rounded, trailing zeros trimmed); full internal precision is kept for chaining.
+
 ## 1.0.13 — 2026-12-18
 
 - In-app guide fix: the User guide sheet now actually renders the guide text. Previously the sheet opened empty because nothing populated `#guide-body`; `buildGuide()` now renders the guide at startup using text nodes only.

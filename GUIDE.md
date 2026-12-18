@@ -1,6 +1,6 @@
 # CalcForge Lite User Guide
 
-**Current version:** 1.0.13 (2026-12-18) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.13`)
+**Current version:** 1.0.14 (2026-12-18) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.14`)
 
 CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-lite
 

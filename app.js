@@ -75,7 +75,7 @@
     setText(exprEl, "expr", " ");
     setText(previewEl, "preview", (ds.top || "").replace(/^= /, ""));
     if (resultEl.classList.contains("error")) resultEl.classList.remove("error");
-    setText(resultEl, "result", ds.main.replace(/\*/g, "×").replace(/\//g, "÷"));
+    setText(resultEl, "result", C.formatExpression(ds.main).replace(/\*/g, "×").replace(/\//g, "÷"));
     if (pop && state.anim && resultEl.animate)
       resultEl.animate([{transform:"scale(.97)"},{transform:"scale(1)"}],{duration:160,easing:"ease-out"});
   }
@@ -166,7 +166,7 @@
       state.history.unshift({ e: expr, r: formatted, v: C.plainNumber(value), t: Date.now() });
       state.history = state.history.slice(0, 200);
       saveSoon();
-      const doneExpr = expr.replace(/\*/g, "×").replace(/\//g, "÷");
+      const doneExpr = C.formatExpression(expr).replace(/\*/g, "×").replace(/\//g, "÷");
       expr = C.plainNumber(value);
       justEval = true;
       resultEl.classList.remove("error");
@@ -424,7 +424,7 @@
       return;
     }
     list.innerHTML = state.history.map((h, i) =>
-      `<button type="button" class="histitem" data-i="${i}"><div class="e">${esc(h.e.replace(/\*/g, "×").replace(/\//g, "÷"))}</div><div class="r">${esc(h.r)}</div></button>`).join("");
+      `<button type="button" class="histitem" data-i="${i}"><div class="e">${esc(C.formatExpression(h.e).replace(/\*/g, "×").replace(/\//g, "÷"))}</div><div class="r">${esc(h.r)}</div></button>`).join("");
     list.querySelectorAll(".histitem").forEach(el => el.addEventListener("click", () => {
       const h = state.history[Number(el.dataset.i)];
       expr = typeof h.v === "string" ? h.v : "0"; justEval = false;
