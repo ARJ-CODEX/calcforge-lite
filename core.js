@@ -176,10 +176,10 @@
   }
 
 
-  /* Display model (1.0.10, user screenshot):
-     expression BIG on the first line ("64*4"); realtime result SMALL
-     on the line BELOW it ("256"), never big before =. After =, small
-     "expression =" above and the result big. */
+  /* Display model (1.0.11, user): expression BIG on the first line
+     ("64*4"); realtime result SMALL below it ("256"). After = the
+     positions do NOT change: "64*4 =" stays big, "256" stays small
+     below. The expression must never jump to the small top line. */
   function displayState(input, opts) {
     const expr = String(input == null ? "" : input);
     if (!expr) return { entry: "0", preview: "", top: "", main: "0", validExpr: "" };
@@ -201,18 +201,18 @@
     const nums = expr.match(/\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+|pi|tau|(?<![a-z])e(?![a-z])/g);
     let entry = nums && nums.length ? nums[nums.length - 1] : "0";
     if (/^-\d/.test(expr) && nums && nums.length === 1) entry = "-" + entry;
-    let preview = "";
+    let preview = "", value = NaN;
     if (valid && (/[+\-*/^%!()]/.test(valid.slice(1)) || /[a-z]\(/.test(valid))) {
-      try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
+      try { value = evaluate(valid, opts); preview = "= " + formatNumber(value); } catch (e) { preview = ""; }
     }
     /* Realtime result, SMALL below the big expression. A trailing
        operator still previews the completed part ("5+" -> main "5+"). */
     if (!preview && valid && valid !== expr) {
-      try { preview = "= " + formatNumber(evaluate(valid, opts)); } catch (e) { preview = ""; }
+      try { value = evaluate(valid, opts); preview = "= " + formatNumber(value); } catch (e) { preview = ""; }
     }
     const main = expr;
     const top = preview;
-    return { entry, preview, top, main, validExpr: valid };
+    return { entry, preview, top, main, validExpr: valid, value };
   }
 
   function formatNumber(n, precision) {

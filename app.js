@@ -28,7 +28,12 @@
       }
     }
   } catch (e) { /* corrupted storage: start clean */ }
+  let saveTimer = null;
+  function saveSoon() { // keep = off the storage path; flush on hide
+    clearTimeout(saveTimer); saveTimer = setTimeout(save, 250);
+  }
   function save() {
+    clearTimeout(saveTimer); saveTimer = null;
     try { localStorage.setItem(CFG.storage, JSON.stringify(state)); }
     catch (e) {
       state.history = state.history.slice(0, 40);
@@ -63,17 +68,16 @@
     if (shown[key] !== value) { shown[key] = value; el.textContent = value; }
   }
   function render(pop) {
-    if (justEval) return; // after =: top "expression =", main result (set by equals)
+    if (justEval) return; // after =: positions unchanged (set by equals)
     const ds = C.displayState(expr, { angle: state.angle });
-    /* 1.0.10: expression BIG on first line; realtime result SMALL
-       on the line BELOW it, never big before =. */
+    /* Expression BIG on first line; realtime result SMALL below it.
+       After = result BIG on first line, expression SMALL below it. */
     setText(exprEl, "expr", " ");
     setText(previewEl, "preview", (ds.top || "").replace(/^= /, ""));
     if (resultEl.classList.contains("error")) resultEl.classList.remove("error");
     setText(resultEl, "result", ds.main.replace(/\*/g, "×").replace(/\//g, "÷"));
-    if (pop && state.anim) {
-      resultEl.classList.remove("pop"); void resultEl.offsetWidth; resultEl.classList.add("pop");
-    }
+    if (pop && state.anim && resultEl.animate)
+      resultEl.animate([{transform:"scale(.97)"},{transform:"scale(1)"}],{duration:160,easing:"ease-out"});
   }
 
   /* Key feedback: optional vibration + a short WebAudio click.
@@ -92,21 +96,24 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(ms >= 40 ? 220 : ms >= 14 ? 990 : 720, t);
-      /* Audible but clean: quick attack avoids a harsh onset, peak
-         0.22 stays well below clipping for a single triangle tone. */
+      osc.frequency.setValueAtTime(ms >= 40 ? 240 : ms >= 14 ? 1180 : 880, t);
+      /* Audible click (1.0.11, louder per user): peak 0.38 with a
+         fast decay stays clean for a single triangle tone. */
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+      gain.gain.exponentialRampToValueAtTime(0.38, t + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
       osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(t); osc.stop(t + 0.08);
+      osc.start(t); osc.stop(t + 0.095);
     } catch (e) {}
   }
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && audioCtx && audioCtx.state === "running") audioCtx.suspend();
+    if (document.hidden) { if (saveTimer) save(); if (audioCtx && audioCtx.state === "running") audioCtx.suspend(); }
   });
+  window.addEventListener("pagehide", () => { if (saveTimer) save(); });
   function buzz(ms) {
-    if (state.vibrate) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }
+    // 8ms was imperceptible on many phones: key 18ms, = 28ms, error 55ms.
+    const vib = !ms || ms <= 8 ? 18 : ms >= 40 ? 55 : 28;
+    if (state.vibrate) { try { if (navigator.vibrate) navigator.vibrate(vib); } catch (e) {} }
     if (state.sound) clickSound(ms || 8);
   }
   let toastTimer = null;
@@ -152,21 +159,24 @@
     if (!expr || justEval) return;
     buzz(14);
     try {
-      const value = C.evaluate(C.displayState(expr, { angle: state.angle }).validExpr || expr, { angle: state.angle });
+      const ds = C.displayState(expr, { angle: state.angle });
+      const value = Number.isFinite(ds.value) ? ds.value
+        : C.evaluate(ds.validExpr || expr, { angle: state.angle });
       const formatted = C.formatNumber(value);
       state.history.unshift({ e: expr, r: formatted, v: C.plainNumber(value), t: Date.now() });
       state.history = state.history.slice(0, 200);
-      save();
-      const doneExpr = expr.replace(/\*/g, "×").replace(/\//g, "÷") + " =";
+      saveSoon();
+      const doneExpr = expr.replace(/\*/g, "×").replace(/\//g, "÷");
       expr = C.plainNumber(value);
       justEval = true;
       resultEl.classList.remove("error");
+      /* After = result BIG on the first line, expression SMALL
+         below it (user screenshot model, 2026-12-18). */
       setText(resultEl, "result", formatted);
-      setText(exprEl, "expr", doneExpr);
-      setText(previewEl, "preview", "");
-      if (state.anim) {
-        resultEl.classList.remove("pop"); void resultEl.offsetWidth; resultEl.classList.add("pop");
-      }
+      setText(exprEl, "expr", " ");
+      setText(previewEl, "preview", doneExpr);
+      if (state.anim && previewEl.animate)
+        previewEl.animate([{transform:"scale(.96)",opacity:.6},{transform:"scale(1)",opacity:1}],{duration:180,easing:"ease-out"});
     } catch (e) {
       resultEl.classList.add("error");
       setText(resultEl, "result", e.message || "Error");
@@ -324,8 +334,10 @@
     $("#scrim").classList.add("on");
     $("#drawer").classList.remove("on");
     syncOverlays();
+    const sheet = document.querySelector("#" + id);
+    if (sheet) sheet.scrollTop = 0;
     const target = document.querySelector("#" + id + " [data-close], #" + id + " button");
-    if (target) target.focus();
+    if (target) target.focus({ preventScroll: true });
   }
   function closeSheets() {
     const wasOpen = !!document.querySelector(".sheet.on");
@@ -355,6 +367,35 @@
     if (open) { closeSheets(); closeDrawer(); }
     return open;
   };
+
+  /* In-app user guide: render GUIDE_TEXT (guide.js) into the guide sheet.
+     Text nodes only, so guide text is never parsed as HTML. */
+  function buildGuide() {
+    const body = $("#guide-body");
+    if (!body || body.childElementCount) return;
+    const clean = s => s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)")
+      .replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+    let list = null;
+    for (const raw of String(window.GUIDE_TEXT || "").split("\n")) {
+      const line = raw.trim();
+      if (!line) { list = null; continue; }
+      if (line.startsWith("# ")) continue; // sheet already has the title
+      let el;
+      if (line.startsWith("## ")) {
+        list = null; el = document.createElement("h3");
+        el.textContent = clean(line.slice(3));
+      } else if (line.startsWith("- ")) {
+        if (!list) { list = document.createElement("ul"); body.appendChild(list); }
+        el = document.createElement("li"); el.textContent = clean(line.slice(2));
+        list.appendChild(el); continue;
+      } else {
+        list = null; el = document.createElement("p");
+        el.textContent = clean(line);
+      }
+      body.appendChild(el);
+    }
+    if (!body.childElementCount) body.textContent = "Guide is unavailable in this build.";
+  }
 
   function buildThemes() {
     const grid = $("#themegrid");
@@ -544,6 +585,7 @@ const plotted = pts.some(p => p.y !== null);
     }, { passive: true });
   }
 
+  buildGuide();
   buildThemes();
   syncOverlays();
   buildConverter();

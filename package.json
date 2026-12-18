@@ -1,8 +1,83 @@
 {
   "author": "A.R.J",
-  "description": "CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J.",
+  "build": {
+    "appId": "com.arj.calcforgelite",
+    "asar": true,
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libdrm2",
+        "libgbm1",
+        "libasound2"
+      ]
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "style.css",
+      "app.js",
+      "core.js",
+      "config.js",
+      "guide.js",
+      "locale-en.js",
+      "icon-192.png",
+      "icon-512.png",
+      "favicon.ico",
+      "LICENSE",
+      "GUIDE.md"
+    ],
+    "linux": {
+      "artifactName": "CalcForge-Lite-${version}-linux-${arch}.${ext}",
+      "category": "Utility",
+      "description": "CalcForge Lite by A.R.J: Fast, beautiful everyday calculator. https://github.com/ARJ-CODEX/calcforge-lite",
+      "desktop": {
+        "entry": {
+          "Categories": "Utility;Calculator;",
+          "Comment": "Fast, beautiful everyday calculator by A.R.J",
+          "Keywords": "calculator;math;converter;",
+          "Name": "CalcForge Lite",
+          "StartupWMClass": "CalcForgeLite"
+        }
+      },
+      "icon": "icon-512.png",
+      "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>",
+      "synopsis": "Fast, beautiful everyday calculator by A.R.J.",
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "AppImage"
+        },
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "deb"
+        }
+      ]
+    },
+    "productName": "CalcForge Lite"
+  },
+  "description": "CalcForge Lite for Android and Linux: fast, beautiful everyday calculator, by A.R.J.",
+  "desktopName": "CalcForgeLite",
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
   "homepage": "https://github.com/ARJ-CODEX/calcforge-lite",
   "license": "SEE LICENSE IN LICENSE",
+  "main": "main.js",
   "name": "calcforge-lite",
   "private": true,
   "repository": {
@@ -10,7 +85,9 @@
     "url": "https://github.com/ARJ-CODEX/calcforge-lite.git"
   },
   "scripts": {
+    "dist:linux": "electron-builder --linux AppImage deb --x64",
+    "start": "electron .",
     "test": "node --test \"tests/*.test.mjs\""
   },
-  "version": "1.0.10"
+  "version": "1.0.13"
 }

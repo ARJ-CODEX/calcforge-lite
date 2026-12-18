@@ -30,27 +30,29 @@ try {
     }, label);
   };
   for (const k of ["7", "×", "8", "+", "6", "="]) await tap(k);
-  assert.equal(await page.textContent("#result"), "62");
-  // 1.0.10: expression BIG first line; realtime result SMALL below
+  assert.equal(await page.textContent("#result"), "62", "result BIG after =");
+  assert.equal(await page.textContent("#preview"), "7×8+6", "expression small below after =");
+  // 1.0.11: expression BIG first line; realtime result SMALL below, same after =
   for (const k of ["C", "5", "×", "5"]) await tap(k);
   assert.equal(await page.textContent("#preview"), "25", "realtime result small below before =");
   assert.equal(await page.textContent("#result"), "5×5", "expression BIG in main before =");
   await tap("=");
-  assert.equal(await page.textContent("#expr"), "5×5 =");
-  assert.equal(await page.textContent("#result"), "25", "result big in main after =");
+  assert.equal((await page.textContent("#expr")).trim(), "", "expression must NOT jump to top line");
+  assert.equal(await page.textContent("#result"), "25", "result BIG after =");
+  assert.equal(await page.textContent("#preview"), "5×5", "expression small below after =");
   // Annotated screenshot case
   for (const k of ["C","6","×","6","×","5","2","6","2","2","5","5","×","6","6"]) await tap(k);
   assert.equal(await page.textContent("#preview"), "12,503,117,880", "realtime result SMALL below before =");
   assert.equal(await page.textContent("#result"), "6×6×5262255×66", "expression BIG main before =");
   await tap("=");
-  assert.equal(await page.textContent("#expr"), "6×6×5262255×66 =");
-  assert.equal(await page.textContent("#result"), "12,503,117,880");
+  assert.equal(await page.textContent("#result"), "12,503,117,880", "result BIG after =");
+  assert.equal(await page.textContent("#preview"), "6×6×5262255×66", "expression small below after =");
   // Screenshot case: double x tap must not break the live result
   for (const k of ["C","5","×","5","×","5","×","5","×","×","6","4","3","6","4","2","+","2","3"]) await tap(k);
   assert.equal(await page.textContent("#preview"), "402,276,273", "screenshot realtime result small below before =");
   assert.equal(await page.textContent("#result"), "5×5×5×5×643642+23", "screenshot expression BIG main before =");
   await tap("=");
-  assert.equal(await page.textContent("#result"), "402,276,273");
+  assert.equal(await page.textContent("#result"), "402,276,273"); assert.equal(await page.textContent("#preview"), "5×5×5×5×643642+23");
   // Trailing operator: expression BIG main, realtime result small below
   for (const k of ["C","9","×","9","5","×","9","6","5","×","6","×","6","×"]) await tap(k);
   assert.equal(await page.textContent("#preview"), "29,702,700");
@@ -58,7 +60,7 @@ try {
   await tap("⌫");
   assert.equal(await page.textContent("#preview"), "29,702,700");
   assert.equal(await page.textContent("#result"), "9×95×965×6×6");
-  await tap("="); assert.equal(await page.textContent("#result"), "29,702,700");
+  await tap("="); assert.equal(await page.textContent("#result"), "29,702,700"); assert.equal(await page.textContent("#preview"), "9×95×965×6×6");
   for (const k of ["×","2","="]) await tap(k);
   assert.equal(await page.textContent("#result"), "59,405,400", "chaining after =");
   await tap("C"); assert.equal(await page.textContent("#result"), "0");
@@ -67,7 +69,7 @@ try {
   assert.equal(await page.textContent("#preview"), "5", "realtime result small below");
   assert.equal(await page.textContent("#result"), "5×", "5x-x must be 5x, never 5xx");
   for (const k of ["3", "="]) await tap(k);
-  assert.equal(await page.textContent("#result"), "15");
+  assert.equal(await page.textContent("#result"), "15"); assert.equal(await page.textContent("#preview"), "5×3");
   // Pointer tap blurs the key: Enter is equals, not a re-press (Lite bug).
   await tap("C");
   await page.evaluate(() => {
@@ -111,7 +113,8 @@ try {
     assert.ok((await page.textContent("#toast")).includes("Memory: 5"), "M+ trailing operator");
     // Angle toggle after = drops stale expression/result state.
     for (const k of ["C", "sin", "9", "0", ")", "="]) await tap(k);
-    assert.equal(await page.textContent("#expr"), "sin(90) =");
+    assert.equal(await page.textContent("#result"), "1", "result BIG after =");
+    assert.equal(await page.textContent("#preview"), "sin(90)", "expression small below after =");
     await tap("DEG");
     assert.equal((await page.textContent("#expr")).trim(), "", "angle toggle clears stale top line");
     assert.equal(await page.textContent("#result"), "1");
@@ -161,7 +164,7 @@ try {
   if (pro) {
     await page.click('[data-mode="sci"]');
     for (const k of ["C", "sin", "9", "0", ")", "="]) await tap(k);
-    assert.equal(await page.textContent("#result"), "1");
+    assert.equal(await page.textContent("#result"), "1"); assert.equal(await page.textContent("#preview"), "sin(90)");
     await page.click('[data-mode="convert"]');
     await page.fill("#conv-value", "1");
     await page.selectOption("#conv-cat", "length");
@@ -183,7 +186,7 @@ try {
   const histCount = () => page.evaluate(k =>
     JSON.parse(localStorage.getItem(k)).history.length, storageKey);
   for (const k of ["C", "5", "+", "5", "="]) await tap(k);
-  assert.equal(await page.textContent("#result"), "10");
+  assert.equal(await page.textContent("#result"), "10"); assert.equal(await page.textContent("#preview"), "5+5");
   for (const k of ["−", "3", "="]) await tap(k);
   assert.equal(await page.textContent("#result"), "7", "minus after = chains");
   const beforeRepeat = await histCount();

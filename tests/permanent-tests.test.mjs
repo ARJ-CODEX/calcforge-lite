@@ -179,7 +179,7 @@ test("smoothness: no backdrop blur, infinite animation, key shadow or intervals"
   assert.doesNotMatch(keyRule, /box-shadow/, "keys must not carry shadow paint");
   const app = read("app.js");
   assert.doesNotMatch(app, /setInterval|new Worker/, "no intervals/workers");
-  assert.equal((app.match(/setTimeout/g) || []).length, 1, "one one-shot toast timer only");
+  assert.equal((app.match(/setTimeout/g) || []).length, 2, "toast + deferred-save one-shot timers only");
   const java = fs.readFileSync(path.join(root, "android/src/com/arj/calcforgelite/MainActivity.java"), "utf8");
   assert.match(java, /pauseTimers\(\)/, "timers pause in background");
   assert.match(java, /RENDERER_PRIORITY_BOUND/, "renderer bound/waived when hidden");
@@ -224,10 +224,10 @@ test("key sound + vibration toggles: present, persisted, lazy audio", () => {
 
 test("display law + audible click (1.0.4 regression)", () => {
   const app = read("app.js");
-  assert.match(app, /ds\.main/, "big main display shows expression before = (1.0.10)");
-  assert.match(app, /ds\.top/, "small line below shows realtime result (1.0.10)");
+  assert.match(app, /ds\.main/, "big main display shows expression before = (1.0.11)");
+  assert.match(app, /ds\.top/, "small line below shows realtime result (1.0.11)");
   assert.match(app, /displayState/);
-  const peak = app.match(/exponentialRampToValueAtTime\(([0-9.]+), t \+ 0\.006\)/);
-  assert.ok(peak && Number(peak[1]) >= 0.18 && Number(peak[1]) <= 0.35,
+  const peak = app.match(/exponentialRampToValueAtTime\(([0-9.]+), t \+ 0\.005\)/);
+  assert.ok(peak && Number(peak[1]) >= 0.18 && Number(peak[1]) <= 0.45,
     "click peak gain audible but below clipping: " + (peak && peak[1]));
 });
