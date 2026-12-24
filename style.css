@@ -25,7 +25,7 @@ header{display:flex;align-items:center;gap:10px;padding:4px 2px 10px}
 .result.pop{animation:pop .28s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.035)}100%{transform:scale(1)}}
 .result.error{color:#ff5b6a;font-size:26px}
-.preview{min-height:34px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
+.preview{min-height:34px;max-height:58px;overflow-y:auto;scrollbar-width:thin;font-weight:650;word-break:break-all;text-align:right;font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
 .modes{display:flex;gap:8px;margin:12px 0 4px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .modes::-webkit-scrollbar{display:none}
 .modebtn{flex:0 0 auto;padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(rgba(0,0,0,.32),rgba(0,0,0,.32)),var(--panel);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;transition:transform .16s ease}
@@ -76,10 +76,10 @@ canvas#graph{width:100%;height:300px;border-radius:16px;background:rgba(0,0,0,.4
 .dots{display:flex;gap:5px}.dots i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.5)}
 .histitem{width:100%;text-align:right;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:var(--text);border-radius:15px;padding:12px 14px;margin-bottom:8px;cursor:pointer;animation:slidein .3s ease both}
 .histitem .e{opacity:.72;font-size:14px;word-break:break-all}
-.histitem .r{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.histitem .r{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;word-break:break-all}
 @keyframes slidein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.guide{line-height:1.65;font-size:15px}.guide h3{margin:18px 0 6px;color:var(--accent)}
-.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);z-index:20;background:rgba(18,18,22,.92);color:#fff;padding:12px 19px;border-radius:999px;font-size:14px;font-weight:600;transition:transform .32s cubic-bezier(.25,1.4,.4,1);border:1px solid rgba(255,255,255,.2);pointer-events:none}
+.guide{line-height:1.65;font-size:15px;overflow-wrap:anywhere}.guide h3{margin:18px 0 6px;color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:26px;max-width:calc(100vw - 24px);text-align:center;transform:translate(-50%,80px);z-index:20;background:rgba(18,18,22,.92);color:#fff;padding:12px 19px;border-radius:999px;font-size:14px;font-weight:600;transition:transform .32s cubic-bezier(.25,1.4,.4,1);border:1px solid rgba(255,255,255,.2);pointer-events:none}
 .toast.on{transform:translate(-50%,0)}
 label.switch{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;padding:8px 0}
 input[type=range]{flex:1;accent-color:var(--accent);height:36px}
@@ -95,7 +95,7 @@ body.noanim *,body.noanim *::before,body.noanim *::after{animation:none!importan
  .display{padding:8px 14px 6px;border-radius:18px}
  .expr{min-height:0;max-height:38px;font-size:14px}
  .result{min-height:36px;max-height:72px;font-size:clamp(26px,7vh,36px)}
- .preview{display:none}
+ .preview{min-height:20px;max-height:40px;font-size:15px}
  .modes{display:none}
  .pad{gap:6px;margin-top:7px;grid-auto-rows:minmax(0,1fr)}
  .key{min-height:0;padding:3px 2px;font-size:clamp(16px,4.5vh,21px);border-radius:14px}

@@ -18,9 +18,19 @@
       });
     }
   }
-  function scan() {
-    document.querySelectorAll("input,textarea").forEach(fix);
+  function scan(root) {
+    (root || document).querySelectorAll("input,textarea").forEach(fix);
   }
-  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+  /* Only inspect added subtrees: a full-document scan on every
+     keypad text change is wasted work on the tap path. */
+  new MutationObserver(function (records) {
+    records.forEach(function (r) {
+      r.addedNodes.forEach(function (n) {
+        if (n.nodeType !== 1) return;
+        if (n.matches("input,textarea")) fix(n);
+        else if (n.querySelectorAll) scan(n);
+      });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
   scan();
 })();

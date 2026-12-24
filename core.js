@@ -160,6 +160,12 @@
         }
         if (tok.v === "tan" && Math.abs(Math.cos(a)) < 1e-12)
           throw new Error("Tangent is undefined at this angle");
+        if ((tok.v === "log" || tok.v === "ln") && a <= 0)
+          throw new Error("Logarithm needs a positive number");
+        if (tok.v === "sqrt" && a < 0)
+          throw new Error("Square root needs a number >= 0");
+        if ((tok.v === "asin" || tok.v === "acos") && (a < -1 || a > 1))
+          throw new Error("Inverse trig needs a value from -1 to 1");
         let r = FUNCS[tok.v](a);
         if (TRIG.has(tok.v) && Math.abs(r) < 1e-15) r = 0; // sin(180deg) is exactly 0
         if (deg && INVTRIG.has(tok.v)) r = r * 180 / Math.PI;
@@ -176,14 +182,20 @@
   }
 
 
-  /* Display model (1.0.11, user): expression BIG on the first line
-     ("64*4"); realtime result SMALL below it ("256"). After = the
-     positions do NOT change: "64*4 =" stays big, "256" stays small
-     below. The expression must never jump to the small top line. */
+  /* Display model (final, user 2026-12-18): before = the expression
+     is BIG on the first line ("64*4") with the realtime result SMALL
+     below it ("256"); after = the result is BIG on the first line
+     with the expression SMALL below it, in a taller display box.
+     displayState supplies the before-= lines; equals() in app.js
+     wires the after-= lines. */
   function displayState(input, opts) {
     const expr = String(input == null ? "" : input);
     if (!expr) return { entry: "0", preview: "", top: "", main: "0", validExpr: "" };
     let valid = expr;
+    /* Dangling exponent sign ("1e-" after backspacing a 1e-7 result)
+       previews as the number 1, never as 1*e. A plain trailing "2e"
+       keeps its implicit-multiplication meaning. */
+    if (/\d[eE][+-]$/.test(valid)) valid = valid.slice(0, -2);
     for (;;) {
       let stripped = valid.replace(/(?:sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round)\(?$/, "")
         .replace(/[+\-*/^(,.]+$/, "");

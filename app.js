@@ -6,27 +6,44 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  let state = { theme: "forge", glass: 100, anim: true, sound: true, vibrate: true, angle: "deg", history: [], memory: 0 };
-  try {
-    const raw = localStorage.getItem(CFG.storage);
-    if (raw) {
+  let state = { theme: "forge", glass: 100, anim: true, sound: true, vibrate: true, angle: "deg", history: [], memory: 0, historyClearedAt: 0 };
+  /* Validate stored data (own load and other-tab writes alike):
+     corrupt or over-limit entries are dropped, never trusted. */
+  function parseStored(raw) {
+    try {
+      /* Own saves are ~140 KB max; refuse oversized blobs outright so
+         a corrupt/hostile value cannot make startup parse megabytes. */
+      if (typeof raw !== "string" || raw.length > 524288) return null;
       const p = JSON.parse(raw);
-      if (p && typeof p === "object") {
-        if (C.THEMES.some(t => t.id === p.theme)) state.theme = p.theme;
-        if (Number.isFinite(p.glass)) state.glass = Math.min(100, Math.max(55, p.glass));
-        if (typeof p.anim === "boolean") state.anim = p.anim;
-        if (typeof p.sound === "boolean") state.sound = p.sound;
-        if (typeof p.vibrate === "boolean") state.vibrate = p.vibrate;
-        if (p.angle === "rad" || p.angle === "deg") state.angle = p.angle;
-        if (Number.isFinite(p.memory)) state.memory = p.memory;
-        if (Array.isArray(p.history)) state.history = p.history
-          .filter(h => h && typeof h.e === "string" && h.e.length >= 1 && h.e.length <= C.MAX_EXPR &&
-            typeof h.r === "string" && h.r.length >= 1 && h.r.length <= 64 &&
-            typeof h.v === "string" && /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(h.v))
-          .map(h => ({ e: h.e, r: h.r, v: h.v, t: Number.isFinite(h.t) ? h.t : 0 }))
-          .slice(0, 200);
-      }
-    }
+      if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+      const out = {};
+      if (C.THEMES.some(t => t.id === p.theme)) out.theme = p.theme;
+      if (Number.isFinite(p.glass)) out.glass = Math.min(100, Math.max(55, p.glass));
+      if (typeof p.anim === "boolean") out.anim = p.anim;
+      if (typeof p.sound === "boolean") out.sound = p.sound;
+      if (typeof p.vibrate === "boolean") out.vibrate = p.vibrate;
+      if (p.angle === "rad" || p.angle === "deg") out.angle = p.angle;
+      if (Number.isFinite(p.memory)) out.memory = p.memory;
+      /* Timestamps are clamped to now: a future t/clearedAt (corrupt
+         data or clock skew) must not make entries survive every
+         later clear, or block new entries from other tabs. */
+      if (Number.isFinite(p.historyClearedAt) && p.historyClearedAt >= 0)
+        out.historyClearedAt = Math.min(p.historyClearedAt, Date.now());
+      if (Array.isArray(p.history)) out.history = p.history
+        .slice(0, 1000)
+        .filter(h => h && typeof h.e === "string" && h.e.length >= 1 && h.e.length <= C.MAX_EXPR &&
+          typeof h.r === "string" && h.r.length >= 1 && h.r.length <= 64 &&
+          typeof h.v === "string" && h.v.length <= 32 &&
+          /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(h.v) && Number.isFinite(Number(h.v)))
+        .map(h => ({ e: h.e, r: h.r, v: h.v,
+          t: Number.isFinite(h.t) ? Math.min(Math.max(h.t, 0), Date.now()) : 0 }))
+        .slice(0, 200);
+      return out;
+    } catch (e) { return null; }
+  }
+  try {
+    const loaded = parseStored(localStorage.getItem(CFG.storage));
+    if (loaded) Object.assign(state, loaded);
   } catch (e) { /* corrupted storage: start clean */ }
   let saveTimer = null;
   function saveSoon() { // keep = off the storage path; flush on hide
@@ -34,11 +51,22 @@
   }
   function save() {
     clearTimeout(saveTimer); saveTimer = null;
-    try { localStorage.setItem(CFG.storage, JSON.stringify(state)); }
-    catch (e) {
-      state.history = state.history.slice(0, 40);
-      try { localStorage.setItem(CFG.storage, JSON.stringify(state)); } catch (e2) {}
+    /* Storage full: try progressively shorter history copies and only
+       commit the trim that actually saved. Never drop entries in
+       memory for a save that still failed, and never stay silent. */
+    for (const keep of [200, 100, 40, 10, 0]) {
+      try {
+        const copy = keep >= state.history.length ? state
+          : Object.assign({}, state, { history: state.history.slice(0, keep) });
+        localStorage.setItem(CFG.storage, JSON.stringify(copy));
+        if (copy !== state) {
+          state.history = copy.history;
+          toast("Storage is full: oldest history was trimmed");
+        }
+        return;
+      } catch (e) { /* try a shorter copy */ }
     }
+    toast("Storage is full: changes could not be saved");
   }
 
   let expr = "", justEval = false, mode = CFG.pro ? "sci" : "basic";
@@ -110,6 +138,61 @@
     if (document.hidden) { if (saveTimer) save(); if (audioCtx && audioCtx.state === "running") audioCtx.suspend(); }
   });
   window.addEventListener("pagehide", () => { if (saveTimer) save(); });
+  /* Multi-tab/window: another tab's save must not be silently
+     overwritten by this tab's stale state on the next calculation,
+     and this tab's just-added (not yet saved) entry must not be
+     lost by adopting the other tab wholesale. Merge histories
+     (a clear in either tab wins via historyClearedAt), adopt the
+     other tab's settings, refresh controls and an open history
+     sheet; the current expression is untouched. */
+  window.addEventListener("storage", e => {
+    if (e.key !== CFG.storage || !e.newValue) return;
+    const ext = parseStored(e.newValue);
+    if (!ext) return;
+    const clearedAt = Math.max(state.historyClearedAt || 0, ext.historyClearedAt || 0);
+    let mergeDiffers = clearedAt > (ext.historyClearedAt || 0);
+    if (Array.isArray(ext.history)) {
+      const seen = new Set(), merged = [];
+      for (const h of ext.history.concat(state.history)) {
+        const key = h.t + "|" + h.e + "|" + h.r + "|" + h.v;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        /* A clear in EITHER tab wins: entries at/before the clear
+           are dropped even when a stale tab re-saves them (the old
+           ext.includes(h) clause resurrected locally cleared
+           history). Legacy t=0 entries survive only if no clear
+           has ever happened. */
+        if (clearedAt === 0 || h.t > clearedAt) merged.push(h);
+      }
+      merged.sort((a, b) => b.t - a.t);
+      state.history = merged.slice(0, 200);
+      const extKeys = new Set(ext.history.map(h => h.t + "|" + h.e + "|" + h.r + "|" + h.v));
+      if (state.history.length !== ext.history.length ||
+          state.history.some(h => !extKeys.has(h.t + "|" + h.e + "|" + h.r + "|" + h.v)))
+        mergeDiffers = true;
+    }
+    state.historyClearedAt = clearedAt;
+    for (const k of ["theme", "glass", "anim", "sound", "vibrate", "angle", "memory"])
+      if (k in ext) state[k] = ext[k];
+    applyTheme();
+    const sync = (id, value) => {
+      const el = document.querySelector(id);
+      if (el && document.activeElement !== el) el.value = value;
+    };
+    const syncCheck = (id, value) => {
+      const el = document.querySelector(id);
+      if (el && document.activeElement !== el) el.checked = value;
+    };
+    sync("#glass-range", state.glass);
+    syncCheck("#anim-toggle", state.anim);
+    syncCheck("#sound-toggle", state.sound);
+    syncCheck("#vibrate-toggle", state.vibrate);
+    if (document.querySelector("#sheet-history.on")) buildHistory();
+    /* Persist the union/clear so closing both tabs right after a
+       merge cannot lose it. The receiving tab merges to the same
+       state, so this cannot ping-pong. */
+    if (mergeDiffers) saveSoon();
+  });
   function buzz(ms) {
     // 8ms was imperceptible on many phones: key 18ms, = 28ms, error 55ms.
     const vib = !ms || ms <= 8 ? 18 : ms >= 40 ? 55 : 28;
@@ -129,11 +212,30 @@
     if (justEval && /^(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|sqrt|abs|exp|floor|ceil|round|pi|tau|e)\(?$/.test(token)) expr = "";
     // Operators (+ - * / ^ % !) after = chain from the result: 5+5= -3= is 7.
     justEval = false;
+    /* Postfix/close/dot hygiene: "%", "!" or ")" with nothing to apply
+       to, a second "." in one number, or "." after ")" / "%" / "!"
+       would build an invalid expression that only fails at "=".
+       Ignore the key instead (keyboard path; the pad has no such keys
+       in Lite, but hardware keyboards do). */
+    if ((token === "%" || token === "!") &&
+        (!expr || /[+\-*/^(]$/.test(expr))) { render(false); return; }
+    if (token === ")" &&
+        (!expr || /[+\-*/^(]$/.test(expr) ||
+         (expr.match(/\(/g) || []).length <= (expr.match(/\)/g) || []).length)) {
+      render(false); return;
+    }
+    if (token === ".") {
+      const num = expr.match(/[0-9.]+$/);
+      if ((num && num[0].includes(".")) || /[)%!]$/.test(expr) ||
+          /(?:pi|tau|e)$/.test(expr)) { render(false); return; }
+    }
+    if (/^[0-9]$/.test(token) && /[)!]$/.test(expr)) expr += "*";
     // Operator hygiene: a second operator replaces the first instead of
     // building an invalid "5**3" (screenshot case); "-" after * / ^ is a
     // negative operand and stays. Leading operators (except -) are ignored.
     if (/^[+\-*/^]$/.test(token)) {
       if (!expr && token !== "-") { render(false); return; }
+      if (expr.endsWith("(") && token !== "-") { render(false); return; }
       if (token === "-" && /[*\/^]-$/.test(expr)) { render(false); return; }
       if (!(token === "-" && /[*\/^]$/.test(expr))) {
         /* Strip ALL trailing operators: "5*-" then "x" must become "5*",
@@ -187,8 +289,15 @@
   function copyResult() {
     if (resultEl.classList.contains("error")) { toast("Nothing to copy yet"); return; }
     const ds = C.displayState(expr, { angle: state.angle });
-    const text = (justEval ? resultEl.textContent
-      : ds.preview ? ds.preview.slice(2) : expr || "0").replace(/,/g, "");
+    /* Copy the full-precision value, not the 3-decimal display:
+       1/3 copies 0.3333333333333333, matching chained calculation.
+       Display stays at most 3 decimals (formatNumber). */
+    let value = !expr ? 0 : justEval ? Number(expr) : ds.value;
+    if (!Number.isFinite(value) && ds.validExpr) {
+      try { value = C.evaluate(ds.validExpr, { angle: state.angle }); } catch (e) {}
+    }
+    if (!Number.isFinite(value)) { toast("Nothing to copy yet"); return; }
+    const text = C.plainNumber(value);
     const fallback = () => {
       try {
         const ta = document.createElement("textarea");
@@ -214,9 +323,12 @@
   ];
   function toggleSign() {
     buzz();
+    /* Strip a trailing operator/open paren first: "5+" then ± is
+       "-(5)", never the invalid "-(5+)". */
+    const base = expr.replace(/[+\-*/^(]+$/, "");
     const next = expr === "-" ? ""
       : expr.startsWith("-(") && expr.endsWith(")") ? expr.slice(2, -1)
-      : expr ? "-(" + expr + ")" : "-";
+      : base ? "-(" + base + ")" : "-";
     if (next.length > C.MAX_EXPR) { toast("Expression is too long"); return; }
     justEval = false; expr = next;
     render(false);
@@ -224,10 +336,10 @@
   const SCI = [
     ["DEG", "fn", toggleAngle], ["sin", "fn", () => input("sin(")], ["cos", "fn", () => input("cos(")], ["tan", "fn", () => input("tan(")], ["π", "fn", () => input("pi")],
     ["ln", "fn", () => input("ln(")], ["log", "fn", () => input("log(")], ["√", "fn", () => input("sqrt(")], ["x²", "fn", () => input("^2")], ["e", "fn", () => input("e")],
-    ["xʸ", "fn", () => input("^")], ["(", "fn", () => input("(")], [")", "fn", () => input(")")], ["n!", "fn", () => input("!")], ["1/x", "fn", () => { const n = expr ? "1/(" + expr + ")" : "1/";
+    ["xʸ", "fn", () => input("^")], ["(", "fn", () => input("(")], [")", "fn", () => input(")")], ["n!", "fn", () => input("!")], ["1/x", "fn", () => { const b = expr.replace(/[+\-*/^(]+$/, ""); const n = b ? "1/(" + b + ")" : "1/";
       if (n.length > C.MAX_EXPR) { toast("Expression is too long"); return; }
       expr = n; justEval = false; render(false); }],
-    ["MC", "fn", () => { state.memory = 0; save(); toast("Memory cleared"); }],
+    ["MC", "fn", () => { state.memory = 0; toast("Memory cleared"); save(); }],
     ["MR", "fn", () => { if (!Number.isFinite(state.memory)) { toast("Memory is empty"); return; }
       const v = C.plainNumber(state.memory);
       /* Never concatenate onto a number ("5" MR 3 is not 53): after a
@@ -249,11 +361,11 @@
       const v = validExpr ? C.evaluate(validExpr, { angle: state.angle }) : 0;
       const next = state.memory + sign * v;
       if (!Number.isFinite(next)) { toast("Memory is too large"); return; }
-      state.memory = next; save(); toast("Memory: " + C.formatNumber(state.memory));
+      state.memory = next; toast("Memory: " + C.formatNumber(state.memory)); save();
     } catch (e) { toast(e.message); }
   }
   function toggleAngle() {
-    state.angle = state.angle === "deg" ? "rad" : "deg"; save();
+    state.angle = state.angle === "deg" ? "rad" : "deg";
     const degBtn = document.querySelector('[data-angle-btn="1"]');
     if (degBtn) {
       degBtn.textContent = state.angle.toUpperCase();
@@ -263,7 +375,7 @@
     /* After =, the shown result was computed in the old angle unit:
        drop the stale "expression =" state and re-render honestly. */
     if (justEval) justEval = false;
-    render(false); toast(state.angle === "deg" ? "Degrees" : "Radians");
+    render(false); toast(state.angle === "deg" ? "Degrees" : "Radians"); save();
   }
 
   function buildPad() {
@@ -312,11 +424,18 @@
   /* Sheets and drawer: timers own their element (ChatForge lesson). */
   let lastFocus = null;
   function syncOverlays() {
+    let anyOpen = false;
     document.querySelectorAll(".drawer, .sheet").forEach(el => {
       const on = el.classList.contains("on");
+      if (on) anyOpen = true;
       el.inert = !on;
       el.setAttribute("aria-hidden", String(!on));
     });
+    /* Modal means modal: the keypad behind an open sheet/drawer
+       must not stay Tab-reachable (Enter would press keys behind
+       the panel). Restored before focus returns on close. */
+    const appEl = document.querySelector(".app");
+    if (appEl) appEl.inert = anyOpen;
     $("#scrim").setAttribute("aria-hidden", "true");
   }
   function rememberFocus() {
@@ -413,11 +532,13 @@
       grid.appendChild(b);
     }
     grid.querySelectorAll(".themecard").forEach(el => el.addEventListener("click", () => {
-      state.theme = el.dataset.theme; save(); applyTheme(); buzz(12);
-      toast(C.THEMES.find(t => t.id === state.theme).name);
+      state.theme = el.dataset.theme; applyTheme(); buzz(12);
+      toast(C.THEMES.find(t => t.id === state.theme).name); save();
     }));
   }
   function buildHistory() {
+    const clearBtn = $("#btn-clear-history");
+    if (clearBtn) clearBtn.textContent = "Clear history";
     const list = $("#histlist");
     if (!state.history.length) {
       list.innerHTML = '<p class="muted">No calculations yet. Your history stays on this device only.</p>';
@@ -427,8 +548,14 @@
       `<button type="button" class="histitem" data-i="${i}"><div class="e">${esc(C.formatExpression(h.e).replace(/\*/g, "×").replace(/\//g, "÷"))}</div><div class="r">${esc(h.r)}</div></button>`).join("");
     list.querySelectorAll(".histitem").forEach(el => el.addEventListener("click", () => {
       const h = state.history[Number(el.dataset.i)];
+      if (!h) return;
       expr = typeof h.v === "string" ? h.v : "0"; justEval = false;
       closeSheets(); render(false);
+      /* Reused result behaves like after =: a digit starts fresh
+         (never concatenates, 25 then 3 is 3 not 253), an operator
+         chains from the reused value. Set after render, which
+         returns early while justEval is true. */
+      justEval = true;
     }));
   }
 
@@ -540,14 +667,29 @@ const plotted = pts.some(p => p.y !== null);
         if (mode === "graph") requestAnimationFrame(drawGraph);
       }));
     $("#btn-copy").addEventListener("click", copyResult);
-    $("#btn-clear-history").addEventListener("click", () => {
-      state.history = []; save(); buildHistory(); toast("History cleared");
+    /* Clearing history is irreversible: first tap arms for 4s
+       (label changes), second tap clears. No one-tap loss. */
+    let clearArmedAt = 0;
+    $("#btn-clear-history").addEventListener("click", e => {
+      if (!state.history.length) { toast("History is already empty"); return; }
+      if (Date.now() - clearArmedAt > 4000 ||
+          e.currentTarget.textContent !== "Tap again to clear") {
+        clearArmedAt = Date.now();
+        e.currentTarget.textContent = "Tap again to clear";
+        toast("Tap again to clear all history");
+        return;
+      }
+      clearArmedAt = 0;
+      e.currentTarget.textContent = "Clear history";
+      state.history = []; state.historyClearedAt = Date.now();
+      buildHistory(); toast("History cleared"); save();
     });
     const glass = $("#glass-range");
     glass.value = state.glass;
     glass.addEventListener("input", () => {
       state.glass = Number(glass.value);
       applyTheme(); // scales panel/key alpha only; digits never fade
+      saveSoon(); // persist even if Back/kill lands before "change"
     });
     glass.addEventListener("change", () => { applyTheme(); save(); });
     const anim = $("#anim-toggle");
@@ -564,15 +706,66 @@ const plotted = pts.some(p => p.y !== null);
     document.addEventListener("keydown", e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "Escape") { closeSheets(); closeDrawer(); return; }
+      if (e.key === "Tab") {
+        /* Focus trap for the open sheet/drawer: Tab cycles inside
+           the modal instead of escaping to body/keypad behind it. */
+        const overlay = document.querySelector(".sheet.on, #drawer.on");
+        if (overlay) {
+          const focusable = [...overlay.querySelectorAll(
+            "button, input, select, textarea, a[href], [tabindex]")]
+            .filter(el => !el.disabled && el.tabIndex >= 0 &&
+              el.getClientRects().length);
+          if (focusable.length) {
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault(); last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault(); first.focus();
+            } else if (!overlay.contains(document.activeElement)) {
+              e.preventDefault(); first.focus();
+            }
+          }
+          return;
+        }
+      }
       if (document.querySelector(".sheet.on, #drawer.on, .arj-back-dialog")) return;
       const tag = document.activeElement && document.activeElement.tagName;
       if (/INPUT|SELECT|TEXTAREA/.test(tag || "")) return;
-      if (/^[0-9.+\-*/()^%!]$/.test(e.key)) { e.preventDefault(); input(e.key); }
+      /* Persian/Arabic digits and × ÷ − ٫ typed on a hardware
+         keyboard convert to English, as the guide promises. */
+      const key = e.key.length === 1 ? C.normalizeDigits(e.key) : e.key;
+      if (/^[0-9.+\-*/()^%!]$/.test(key)) { e.preventDefault(); input(key); }
       else if (e.key === "Enter" || e.key === "=") {
         if (tag === "BUTTON" || tag === "A") return; // native button activation
         e.preventDefault(); equals();
       }
       else if (e.key === "Backspace") { e.preventDefault(); backspace(); }
+    });
+    /* Paste an expression (desktop): normalized (Persian/Arabic
+       digits, × ÷ −), whitelist-only, capped at MAX_EXPR, and
+       accepted only if it actually evaluates — invalid or
+       over-limit paste changes nothing and says so, never a
+       silent partial import. After = it replaces; mid-expression
+       it appends. */
+    document.addEventListener("paste", e => {
+      if (document.querySelector(".sheet.on, #drawer.on, .arj-back-dialog")) return;
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (/INPUT|SELECT|TEXTAREA/.test(tag || "")) return;
+      const raw = e.clipboardData && e.clipboardData.getData("text");
+      if (!raw) return;
+      e.preventDefault();
+      const cleaned = C.normalizeDigits(raw).replace(/\s+/g, "");
+      if (!cleaned || !/^[0-9a-zA-Z.+\-*/()^%!]+$/.test(cleaned)) {
+        toast("Pasted text is not a valid expression"); return;
+      }
+      const next = justEval || !expr ? cleaned : expr + cleaned;
+      if (next.length > C.MAX_EXPR) { toast("Expression is too long"); return; }
+      try {
+        const ds = C.displayState(next, { angle: state.angle });
+        if (!ds.validExpr) throw new Error("invalid");
+        C.evaluate(ds.validExpr, { angle: state.angle });
+      } catch (err) { toast("Pasted text is not a valid expression"); return; }
+      expr = next; justEval = false; render(false); toast("Expression pasted");
     });
     let startX = null;
     document.addEventListener("touchstart", e => { startX = e.touches[0].clientX; }, { passive: true });
@@ -690,6 +883,9 @@ const plotted = pts.some(p => p.y !== null);
         var b = window[names[i]];
         if (b && typeof b.exitApp === "function") { b.exitApp(); return; }
       }
+      /* No native bridge (browser preview): never pretend Exit
+         worked while the app stays open. */
+      toast("Exit is unavailable in this preview");
     }
     function rootExit() {
       var warn = CFG.rootWarn ? CFG.rootWarn() : null;

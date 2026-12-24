@@ -1,17 +1,18 @@
 # CalcForge Lite User Guide
 
-**Current version:** 1.0.14 (2026-12-18) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.14`)
+**Current version:** 1.0.15 (2026-12-24) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.15`)
 
-CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-lite
+CalcForge Lite for Android and Linux: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J. Publisher: A.R.J. Repository: https://github.com/ARJ-CODEX/calcforge-lite
 
 ## Getting started
 Tap numbers and operators. The big display shows the
-expression you are typing; the small gray line below it shows the
+expression you are typing; the small line below it shows the
 realtime result (for example 25) before you press =.
 Tap = to finish: the result shows big on the first line
 with the expression small on the line below it, and the calculation
 is saved to History.
-Tap the copy button to copy the result. Backspace deletes the last number,
+Tap the copy button to copy the result at full precision (the display
+shows at most 3 decimal places, the copy does not round). Backspace deletes the last digit,
 operator or function name. C clears everything.
 
 ## Menu
@@ -30,13 +31,16 @@ the system reduced-motion setting.
 
 ## History
 The last 200 calculations are kept on this device only. Tap an entry to
-reuse its result. Clear history from the History panel. Nothing is uploaded:
+reuse its result at full precision. To clear history, tap Clear history
+in the History panel, then tap again to confirm. Nothing is uploaded:
 the app has no network permission and works fully offline.
 
 ## Everyday math
 Addition, subtraction, multiplication, division, percent, sign change and
 parentheses through the keyboard. Implicit multiplication such as `2(3+4)`
-works from a hardware keyboard. Percent works both ways: `50%` means 0.5 and
+works from a hardware keyboard. On desktop you can also paste an
+expression (for example 12+30); invalid or over-long pasted text is
+rejected without changing the display. Percent works both ways: `50%` means 0.5 and
 `200+10%` means 200 + 0.1; use `200*1.1` to add ten percent.
 
 ## Numbers and language
@@ -58,11 +62,11 @@ Uninstalling the app deletes its data.
   pushing the keypad off screen.
 
 ## Back button
-Pressing Android Back on the main screen asks Stay or Exit before CalcForge Lite closes. Inside the app, Back closes the open panel immediately. Settings save instantly. If a converter, programmer or graph field has
-unsaved edits, Back asks Discard or Keep editing instead of losing them.
+Pressing Android Back on the main screen asks Stay or Exit before CalcForge Lite closes. Inside the app, Back closes the open panel immediately. Settings save instantly.
 
 ## Platform notes
-Android only, signed with the A.R.J Android release key. No Web or PWA release.
+Android (APK, signed with the A.R.J Android release key) and Linux
+(AppImage and .deb, x64). No Web or PWA release.
 
 ## Support and Pro
 CalcForge Lite is part of the FORGE family by A.R.J. A paid Pro path and sponsor

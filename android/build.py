@@ -15,7 +15,7 @@ JAR = NB / "toolchain/android-sdk/platforms/android-35/android.jar"
 JDK = NB / "toolchain/jdk21"
 SIGN = ROOT / "native-signing"
 EXPECTED = "9aa27638b892a5b50a9501d4039a158b54abbb75e5b633234c76dacfa7e9afdc"
-VERSION = "1.0.14"
+VERSION = "1.0.15"
 PKG = "com.arj.calcforgelite"
 import os
 env = dict(os.environ, JAVA_HOME=str(JDK),
@@ -57,6 +57,7 @@ def main():
         src = APP / name
         assert src.exists(), src
         shutil.copy2(src, stage / name)
+        assert sha256(stage / name) == sha256(src), name
     assert (stage / "index.html").exists()
 
     run([BT / "aapt2", "compile", "--dir", APP / "android" / "res",
@@ -114,7 +115,7 @@ def main():
     pkg_info = re.search(
         r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",
         badging).groups()
-    assert pkg_info == (PKG, "10014", VERSION), pkg_info
+    assert pkg_info == (PKG, "10015", VERSION), pkg_info
     final_dex = {c for c in dex_classes(dest)
                  if c.startswith("L" + PKG.replace(".", "/") + "/")}
     assert final_dex == expected, (final_dex, expected)
@@ -125,7 +126,7 @@ def main():
 
     notes = out_dir / "RELEASE_NOTES.md"
     notes.write_text(
-        "# CalcForge Lite 1.0.13 for Android\n\n"
+        f"# CalcForge Lite {VERSION} for Android and Linux\n\n"
         "A fast everyday calculator by A.R.J.\n\n"
         "- Everyday arithmetic with live preview, percent, copy and history.\n"
         "- 10 animated glass themes including Gaming Neon, Cyber Red and Arctic Glass, "
@@ -158,11 +159,23 @@ def main():
         "Back dialog keyboard block, Enter-after-tap, converter/graph "
         "honesty, preview for unclosed parentheses, angle-toggle and "
         "copy fallback.\n"
-        "- Signed with the A.R.J Android release key. Android only.\n")
+        "- Hardening: multi-tab history merge with clear-wins, storage-full "
+        "trimming reported instead of silent loss, full-precision copy, "
+        "two-tap history clear, paste and Persian/Arabic keyboard digits, "
+        "modal background inert, overflow-safe long expressions and history, "
+        "and Electron single-instance and navigation locking.\n"
+        "- Signed with the A.R.J Android release key; Linux AppImage and .deb (x64) "
+        "are published with the same release.\n"
+        f"- Official downloads: https://github.com/ARJ-CODEX/calcforge-lite/releases "
+        f"(tag `v{VERSION}`). Verify assets against `SHA256SUMS`.\n")
     sums = out_dir / "SHA256SUMS"
+    # Include same-version Linux assets already packed, so running the
+    # Android build after the Linux pack never drops them from SHA256SUMS.
+    linux = sorted(p.name for p in out_dir.glob(f"CalcForge-Lite-{VERSION}-linux*")
+                   if p.is_file())
     sums.write_text("".join(
         f"{sha256(out_dir / name)}  {name}\n"
-        for name in (dest.name, "RELEASE_NOTES.md")))
+        for name in [dest.name, *linux, "RELEASE_NOTES.md"]))
     subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=out_dir,
                    check=True, capture_output=True, text=True)
     print(f"OK {dest} bytes={dest.stat().st_size} sha256={sha256(dest)} "

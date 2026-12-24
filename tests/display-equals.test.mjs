@@ -20,7 +20,8 @@ test("equals wires result big, expression small below", () => {
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
   assert.match(app, /setText\(resultEl, "result", formatted\)/);
   assert.match(app, /setText\(previewEl, "preview", doneExpr\)/);
-  assert.match(app, /justEval \? resultEl\.textContent/, "copy copies big result after =");
+  assert.match(app, /const text = C\.plainNumber\(value\)/,
+    "copy is full precision, not the 3-decimal display text");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.ok(html.indexOf('id="result"') < html.indexOf('id="preview"'), "small line below big line");
 });

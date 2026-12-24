@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.15 — 2026-12-24
+
+- Hardening release: multi-tab history merge with clear-wins (a clear in
+  either tab is never resurrected), storage-full progressive trimming
+  reported instead of silent loss, and corrupt/over-limit stored data
+  capped and validated.
+- Full-precision copy (the display still shows at most 3 decimal
+  places), two-tap history clear, history reuse that no longer
+  concatenates digits, and honest domain errors.
+- Paste an expression on desktop and Persian/Arabic hardware-keyboard
+  digits, both validated and capped; input hygiene for %, !, ),
+  second decimal point and operators after parentheses.
+- Modal panels inert the background, long expressions and history
+  results wrap instead of overflowing, and the landscape preview
+  stays visible.
+- Electron: single-instance lock, navigation locked to the bundled
+  page, and an unanswered close request quits instead of hanging.
+- CI runs with least-privilege permissions; .gitignore covers build
+  outputs and secrets.
+
 ## 1.0.14 — 2026-12-19
 
 - Results display at most 3 decimal places (rounded, trailing zeros trimmed); full internal precision is kept for chaining.

@@ -16,7 +16,11 @@
     "favicon.ico",
     "LICENSE",
     "GUIDE.md",
-    "package.json"
+    "package.json",
+    "manifest.webmanifest",
+    "icon-maskable-512.png",
+    "apple-touch-icon.png",
+    "icon.svg"
   ],
   "linux": {
     "target": [
@@ -25,10 +29,33 @@
     ],
     "category": "Utility",
     "icon": "icon-512.png",
-    "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>"
+    "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>",
+    "description": "CalcForge Lite by A.R.J: Fast, beautiful everyday calculator. https://github.com/ARJ-CODEX/calcforge-lite",
+    "synopsis": "Fast, beautiful everyday calculator by A.R.J.",
+    "desktop": {
+      "entry": {
+        "Categories": "Utility;Calculator;",
+        "Comment": "Fast, beautiful everyday calculator by A.R.J",
+        "Keywords": "calculator;math;converter;",
+        "Name": "CalcForge Lite",
+        "StartupWMClass": "CalcForgeLite"
+      }
+    }
   },
   "deb": {
-    "artifactName": "CalcForge-Lite-${version}-linux-amd64.deb"
+    "artifactName": "CalcForge-Lite-${version}-linux-amd64.deb",
+    "depends": [
+      "libgtk-3-0",
+      "libnotify4",
+      "libnss3",
+      "libxss1",
+      "libxtst6",
+      "xdg-utils",
+      "libatspi2.0-0",
+      "libdrm2",
+      "libgbm1",
+      "libasound2"
+    ]
   },
   "appImage": {
     "artifactName": "CalcForge-Lite-${version}-linux-x86_64.AppImage"

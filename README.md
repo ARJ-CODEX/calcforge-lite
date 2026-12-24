@@ -1,22 +1,22 @@
 # CalcForge Lite
 
-CalcForge Lite for Android: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J.
+CalcForge Lite for Android and Linux: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J.
 
 - 10 animated glass themes including Gaming Neon, Cyber Red and Arctic Glass,
   with adjustable panel transparency and a static aurora background.
 - Smooth hamburger menu, history, settings and a complete in-app guide.
 - Safe expression parser: no eval, no network permission, fully offline.
 - English interface and numerals on every device locale.
-- Fast everyday arithmetic with live preview, percent and copy.
+- Fast everyday arithmetic with live preview, percent and full-precision copy.
 
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.14 (2026-12-18)
+**Current version:** 1.0.15 (2026-12-24)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.14`)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.15`)
 
-Version 1.0.14 is a native Android release by A.R.J. Download `CalcForge-Lite-1.0.14-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
+Version 1.0.15 is a native Android and Linux release by A.R.J. Download `CalcForge-Lite-1.0.15-android.apk` (signed with the A.R.J Android release key), the Linux AppImage or the .deb from the official GitHub Releases page above. There is no Web/PWA release.
 
 ### Verify before installing
 
