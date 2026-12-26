@@ -200,6 +200,12 @@
     if (state.sound) clickSound(ms || 8);
   }
   let toastTimer = null;
+  /* A stale toast must never sit on the drawer/footer link icons:
+     opening a panel dismisses it (new in-panel toasts still show). */
+  function hideToast() {
+    clearTimeout(toastTimer); toastTimer = null;
+    $("#toast").classList.remove("on");
+  }
   function toast(msg) {
     const el = $("#toast"); el.textContent = msg; el.classList.add("on");
     clearTimeout(toastTimer);
@@ -448,7 +454,7 @@
     lastFocus = null;
   }
   function openSheet(id) {
-    rememberFocus();
+    hideToast(); rememberFocus();
     document.querySelectorAll(".sheet").forEach(s => s.classList.toggle("on", s.id === id));
     $("#scrim").classList.add("on");
     $("#drawer").classList.remove("on");
@@ -466,7 +472,7 @@
     if (wasOpen && !$("#drawer").classList.contains("on")) restoreFocus();
   }
   function openDrawer() {
-    rememberFocus();
+    hideToast(); rememberFocus();
     $("#drawer").classList.add("on"); $("#scrim").classList.add("on");
     syncOverlays();
     const target = document.querySelector("#drawer .navitem");

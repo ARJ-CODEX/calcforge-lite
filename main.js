@@ -20,7 +20,7 @@ function create(){
   webPreferences:{ preload:path.join(__dirname,'preload.js'), contextIsolation:true,
    nodeIntegration:false, sandbox:true, webSecurity:true } });
  win.removeMenu();
- win.webContents.setWindowOpenHandler(({url})=>{ if(/^https:\/\/github\.com\/ARJ-CODEX(\/|$)/.test(url)) shell.openExternal(url); return {action:'deny'}; });
+ win.webContents.setWindowOpenHandler(({url})=>{ if(/^https:\/\/(github\.com\/ARJ-CODEX|arj-apps\.pages\.dev|arj-donate\.pages\.dev)(\/|$)/.test(url)) shell.openExternal(url); return {action:'deny'}; });
  /* Navigation is locked to the bundled page: any other file:// or
     remote URL is refused (no local-file traversal from the renderer). */
  const indexUrl=require('url').pathToFileURL(path.join(__dirname,'index.html')).href;

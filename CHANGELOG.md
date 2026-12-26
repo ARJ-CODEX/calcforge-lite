@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.16 - 2026-12-26
+
+- A.R.J link icons update: the three circular icons (GitHub, apps home, and coffee donate) now use the updated padded apps-home artwork so the whole A/J mark stays inside the circle, with © A.R.J and no year.
+- No Pro checkout is configured in this release, and no payment is taken in the app. To support A.R.J, use the coffee icon in the app, which opens the official donate page: https://arj-donate.pages.dev. The free version is complete.
+
 ## 1.0.15 — 2026-12-24
 
 - Hardening release: multi-tab history merge with clear-wins (a clear in

@@ -3,6 +3,7 @@ package com.arj.calcforgelite;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -26,7 +27,8 @@ import android.window.OnBackInvokedDispatcher;
  * Hardened shell: predictive back, WebView lifecycle teardown,
  * file-chooser callback closed exactly once, state-restore fallback,
  * runtime-only assets, no network permission, an exit-only JavaScript bridge.
- * Navigation is locked to bundled assets; external URLs are refused.
+ * Navigation is locked to bundled assets; only the approved
+ * A.R.J links open externally, every other external URL is refused.
  */
 public class MainActivity extends Activity {
     private WebView web;
@@ -124,7 +126,17 @@ public class MainActivity extends Activity {
                 if (r.getUrl() == null) return true;
                 if (r.getUrl() == null) return true;
                 String u = r.getUrl().toString();
-                return !u.startsWith("file:///android_asset/");
+                if (u.startsWith("file:///android_asset/")) return false;
+                if (u.equals("https://github.com/ARJ-CODEX")
+                        || u.equals("https://github.com/ARJ-CODEX/")
+                        || u.equals("https://arj-apps.pages.dev")
+                        || u.equals("https://arj-apps.pages.dev/")
+                        || u.equals("https://arj-donate.pages.dev")
+                        || u.equals("https://arj-donate.pages.dev/")) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
+                    catch (Exception e) { /* no handler; stay in app */ }
+                }
+                return true;
             }
         });
         web.setWebChromeClient(new WebChromeClient() {

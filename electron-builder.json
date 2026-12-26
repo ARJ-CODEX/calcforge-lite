@@ -20,7 +20,9 @@
     "manifest.webmanifest",
     "icon-maskable-512.png",
     "apple-touch-icon.png",
-    "icon.svg"
+    "icon.svg",
+    "arj-home.webp",
+    "arj-donate.webp"
   ],
   "linux": {
     "target": [
