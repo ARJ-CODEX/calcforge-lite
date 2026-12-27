@@ -1,8 +1,8 @@
 # CalcForge Lite User Guide
 
-**Current version:** 1.0.16 (2026-12-26) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.16`)
+**Current version:** 1.0.17 (2026-12-27) · **Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/calcforge-lite/releases) (tag `v1.0.17`)
 
-CalcForge Lite for Android and Linux: a fast, beautiful everyday calculator with 10 animated themes, by A.R.J. Publisher: A.R.J.
+CalcForge Lite for Android and Linux: a fast, beautiful everyday calculator with 10 animated themes. Publisher: A.R.J.
 
 ## Getting started
 Tap numbers and operators. The big display shows the
@@ -69,7 +69,7 @@ Android (APK, signed with the A.R.J Android release key) and Linux
 (AppImage and .deb, x64). No Web or PWA release.
 
 ## Support and Pro
-CalcForge Lite is part of the FORGE family by A.R.J. A paid Pro path is planned;
+CalcForge Lite is part of the FORGE family. A paid Pro path is planned;
 no Pro checkout is configured yet, the free calculator remains fully useful,
 and no feature here is locked behind a fake checkout. To support A.R.J, tap the coffee icon — it opens the official donate page.
 

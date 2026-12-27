@@ -32,12 +32,12 @@
     "category": "Utility",
     "icon": "icon-512.png",
     "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>",
-    "description": "CalcForge Lite by A.R.J: Fast, beautiful everyday calculator. https://github.com/ARJ-CODEX/calcforge-lite",
-    "synopsis": "Fast, beautiful everyday calculator by A.R.J.",
+    "description": "CalcForge Lite: Fast, beautiful everyday calculator. https://github.com/ARJ-CODEX/calcforge-lite",
+    "synopsis": "Fast, beautiful everyday calculator.",
     "desktop": {
       "entry": {
         "Categories": "Utility;Calculator;",
-        "Comment": "Fast, beautiful everyday calculator by A.R.J",
+        "Comment": "Fast, beautiful everyday calculator",
         "Keywords": "calculator;math;converter;",
         "Name": "CalcForge Lite",
         "StartupWMClass": "CalcForgeLite"

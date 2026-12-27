@@ -15,7 +15,7 @@ else {
 ipcMain.on('arj:exit',()=>{ confirmedExit=true; app.quit(); });
 function create(){
  win=new BrowserWindow({ width:440, height:880, minWidth:340, minHeight:560,
-  title:'CalcForge Lite by A.R.J', backgroundColor:'#0a0a0c', autoHideMenuBar:true,
+  title:'CalcForge Lite', backgroundColor:'#0a0a0c', autoHideMenuBar:true,
   icon:path.join(__dirname,'icon-512.png'),
   webPreferences:{ preload:path.join(__dirname,'preload.js'), contextIsolation:true,
    nodeIntegration:false, sandbox:true, webSecurity:true } });
