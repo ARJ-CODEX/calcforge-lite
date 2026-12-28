@@ -24,7 +24,7 @@ test("screenshot case", () => {
 test("app wires preview below, expr only after =", () => {
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
   assert.match(app, /setText\(previewEl, "preview", \(ds\.top \|\| ""\)\.replace\(\/\^= \/, ""\)\)/);
-  assert.match(app, /setText\(resultEl, "result", ds\.main\.replace/);
+  assert.match(app, /setText\(resultEl, "result", C\.formatExpression\(ds\.main\)\.replace/);
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.ok(html.indexOf('id="result"') < html.indexOf('id="preview"'), "preview below result");
 });
